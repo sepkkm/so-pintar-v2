@@ -242,6 +242,13 @@
     #kotak_indeks[open] > summary { margin-bottom: 10px; }
     #kotak_indeks #jadual_indeks th:first-child { background: #FCF0DC; }
     .gulung { overflow-x: auto; }
+    #btn_peta { margin: 12px 0 0; }
+    #peta_pusingan { flex-wrap: wrap; margin: 12px 0 8px; }
+    #peta_pusingan button { width: auto; flex: 1 0 56px; }
+    #peta { height: 340px; border-radius: 12px; z-index: 0; }
+    #peta_kunci { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 13px; margin-top: 8px; }
+    #peta_kunci i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+    .butir { margin-bottom: 8px; font-size: 13px; }
     #jadual_indeks { border-collapse: collapse; font-size: 13px; width: 100%; }
     #jadual_indeks th, #jadual_indeks td { padding: 8px 6px; border-bottom: 1px solid #DAB995; text-align: right; white-space: nowrap; }
     #jadual_indeks th:first-child { position: sticky; left: 0; background: #fff; text-align: left; }
@@ -502,6 +509,11 @@
             <input type="text" id="lokaliti_indeks" list="senarai_lokaliti_pintar" placeholder="Taip lokaliti..." autocomplete="off">
             <button type="button" id="btn_indeks" class="btn-tarik" onclick="tarikIndeks()">Papar</button>
             <div id="hasil_indeks" aria-live="polite"></div>
+            <div id="ruang_peta" class="hidden">
+                <div id="peta_pusingan" class="tapis"></div>
+                <div id="peta" role="region" aria-label="Peta lokasi bekas"></div>
+                <div id="peta_kunci"></div>
+            </div>
         </details>
     </div> <!-- END TAB 3 -->
 
@@ -1450,11 +1462,90 @@
         } finally { pulih(); }
     }
 
+    // ===== PETA LOKALITI (Leaflet dimuatkan hanya bila diperlukan) =====
+    const WARNA = { positif: ["#b0453a", "Positif"], negatif: ["#3f7d4e", "Negatif"], belum: ["#8d8a87", "Belum periksa"], rosak: ["#d0772a", "Musnah/Hilang"] };
+    let peta = null, lapisan = null, titikPeta = [], lokalitiPeta = "";
+
+    function muatLeaflet() {
+        if (window.L) return Promise.resolve();
+        const tambah = (tag, attr) => new Promise((ok, gagal) => {
+            const e = Object.assign(document.createElement(tag), attr, { crossOrigin: "" });
+            e.onload = ok; e.onerror = () => { e.remove(); gagal(new Error("Leaflet")); };
+            document.head.appendChild(e);
+        });
+        const asas = "https://unpkg.com/leaflet@1.9.4/dist/";
+        return Promise.all([
+            tambah("link", { rel: "stylesheet", href: asas + "leaflet.css", integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" }),
+            tambah("script", { src: asas + "leaflet.js", integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" })
+        ]);
+    }
+    function tutupPeta() {
+        el("ruang_peta").classList.add("hidden"); titikPeta = [];
+    }
+    async function lihatPeta() {
+        const d = bacaSimpan("indeksSO", null);
+        if (!d) return;
+        const pulih = proses(el("btn_peta"), "Memuat peta...");
+        try {
+            const [data] = await Promise.all([
+                fetch(URL_HANTAR + "?action=peta&negeri=" + encodeURIComponent(d.negeri) + "&lokaliti=" + encodeURIComponent(d.lokaliti)).then(r => r.json()),
+                muatLeaflet()
+            ]);
+            if (!data.titik) throw new Error(data.error);
+            titikPeta = data.titik; lokalitiPeta = d.lokaliti;
+            const pusingan = [...new Set(titikPeta.map(t => t.r))].sort((a, b) => a - b);
+            if (!pusingan.length) return alert("Tiada titik bagi lokaliti ini.");
+            el("ruang_peta").classList.remove("hidden");
+            el("peta_pusingan").innerHTML = pusingan.map(r => `<button type="button" data-r="${Number(r)}" onclick="lukisPeta(${Number(r)})">R${Number(r)}</button>`).join("");
+            if (!peta) {
+                peta = L.map("peta", { preferCanvas: true, scrollWheelZoom: false });
+                L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>' }).addTo(peta);
+                lapisan = L.layerGroup().addTo(peta);
+            }
+            peta.invalidateSize();
+            // Mula dengan pusingan terkini yang sudah ada keputusan
+            const ada = pusingan.filter(r => titikPeta.some(t => t.r === r && t.status !== "belum"));
+            lukisPeta((ada.length ? ada : pusingan).slice(-1)[0]);
+            el("ruang_peta").scrollIntoView({ block: "nearest" });
+        } catch (e) {
+            alert("Gagal memuat peta. Semak internet dan cuba lagi.");
+        } finally { pulih(); }
+    }
+    function lukisPeta(r) {
+        document.querySelectorAll("#peta_pusingan button").forEach(b => b.classList.toggle("aktif", Number(b.dataset.r) === r));
+        const semua = titikPeta.filter(t => t.r === r);
+        const sah = semua.filter(t => t.lat && t.lng);
+        // Bekas pada titik GPS yang sama (contohnya Mod Pukal) digabungkan
+        const kumpulan = new Map();
+        sah.forEach(t => {
+            const k = t.lat.toFixed(6) + "," + t.lng.toFixed(6);
+            if (!kumpulan.has(k)) kumpulan.set(k, []);
+            kumpulan.get(k).push(t);
+        });
+        const utama = ["negatif", "belum", "rosak", "positif"];
+        const aras = g => Math.max(...g.map(t => utama.indexOf(t.status)));
+        lapisan.clearLayers();
+        // Positif dilukis terakhir supaya berada di atas
+        [...kumpulan.values()].sort((a, b) => aras(a) - aras(b)).forEach(g => {
+            const s = utama[aras(g)], nyamuk = g.reduce((n, t) => n + t.aegypti + t.albopictus, 0);
+            const isi = g.map(t => `<div class="butir"><b>${selamatHtml(t.id)} · ${WARNA[t.status][1]}</b>`
+                + (t.alamat ? "<br>" + selamatHtml(t.alamat) : "") + (t.catatan ? "<br>" + selamatHtml(t.catatan) : "")
+                + (t.status === "positif" ? `<br><i>Ae. aegypti</i> ${Number(t.aegypti)} · <i>Ae. albopictus</i> ${Number(t.albopictus)}` : "")
+                + (t.tarikh ? "<br>Dikutip " + selamatHtml(t.tarikh) : "") + "</div>").join("");
+            L.circleMarker([g[0].lat, g[0].lng], { radius: 8 + Math.min(nyamuk, 8), color: "#fff", weight: 2, fillColor: WARNA[s][0], fillOpacity: .92 })
+                .bindPopup(isi, { maxHeight: 200, autoPanPaddingTopLeft: [55, 10] }).addTo(lapisan);
+        });
+        if (sah.length) peta.fitBounds(sah.map(t => [t.lat, t.lng]), { padding: [30, 30], maxZoom: 18 });
+        el("peta_kunci").innerHTML = Object.entries(WARNA).map(([k, [w, n]]) => `<span><i style="background:${w}"></i>${n} (${semua.filter(t => t.status === k).length})</span>`).join("")
+            + (semua.length > sah.length ? `<span>Tanpa GPS: ${semua.length - sah.length}</span>` : "");
+    }
+
     function paparIndeks() {
         const d = bacaSimpan("indeksSO", null), ruang = el("hasil_indeks");
         if (!d) return;
         el("negeri_indeks").value = d.negeri; el("lokaliti_indeks").value = d.lokaliti;
-        if (!d.pusingan.length) { ruang.innerHTML = "<p>Tiada rekod. Semak ejaan lokaliti dan pilihan negeri.</p>"; return; }
+        if (lokalitiPeta && lokalitiPeta !== d.lokaliti) tutupPeta();
+        if (!d.pusingan.length) { tutupPeta(); ruang.innerHTML = "<p>Tiada rekod. Semak ejaan lokaliti dan pilihan negeri.</p>"; return; }
         const bahagi = (a, b, k = 1) => b ? (a * k / b).toFixed(2) : "–";
         const lengkap = x => x.dikutip >= x.dipasang && !x.belum;
         const baris = [
@@ -1472,7 +1563,8 @@
         ];
         ruang.innerHTML = `<p><b>${selamatHtml(d.lokaliti)}</b> · ${selamatHtml(d.negeri)}<br>Dikira pada ${selamatHtml(d.masa)}</p>
             <div class="gulung"><table id="jadual_indeks"><tr><th></th>${d.pusingan.map(x => `<th>R${Number(x.r)}</th>`).join("")}</tr>` +
-            baris.map(([label, f]) => `<tr><th>${label}</th>${d.pusingan.map(x => `<td>${f(x)}</td>`).join("")}</tr>`).join("") + "</table></div>";
+            baris.map(([label, f]) => `<tr><th>${label}</th>${d.pusingan.map(x => `<td>${f(x)}</td>`).join("")}</tr>`).join("") + "</table></div>"
+            + '<button type="button" id="btn_peta" class="btn-tarik" onclick="lihatPeta()">Lihat peta</button>';
     }
     async function tarikIndeks() {
         const negeri = el("negeri_indeks").value, lokaliti = el("lokaliti_indeks").value.trim().toUpperCase();

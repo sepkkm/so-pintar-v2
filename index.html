@@ -236,6 +236,11 @@
     #panel_k button.sekunder { background: #fff; color: #77594C; border: 2px solid #77594C; }
     .btn-periksa { margin-top: 8px; padding: 10px; background: #77594C; }
     #btn_tarik_periksa, #btn_indeks { margin: 18px 0 0; }
+    #kotak_indeks { background: #FCF0DC; border: 2px solid #77594C; padding: 0 12px; overflow: hidden; }
+    #kotak_indeks > summary { background: #77594C; color: #fff; margin: 0 -12px; padding: 14px 12px; cursor: pointer; }
+    #kotak_indeks[open] { padding-bottom: 12px; }
+    #kotak_indeks[open] > summary { margin-bottom: 10px; }
+    #kotak_indeks #jadual_indeks th:first-child { background: #FCF0DC; }
     .gulung { overflow-x: auto; }
     #jadual_indeks { border-collapse: collapse; font-size: 13px; width: 100%; }
     #jadual_indeks th, #jadual_indeks td { padding: 8px 6px; border-bottom: 1px solid #DAB995; text-align: right; white-space: nowrap; }
@@ -489,7 +494,7 @@
             <div id="kpi_bar"></div>
             <div class="kotak" id="kotak_negeri"><div class="tajuk-kotak">Mengikut negeri</div><table id="jadual_negeri"></table></div>
         </div>
-        <details class="kotak">
+        <details class="kotak" id="kotak_indeks">
             <summary>Keputusan ikut lokaliti</summary>
             <label for="negeri_indeks">Negeri:</label>
             <select id="negeri_indeks"></select>

@@ -180,6 +180,18 @@
     #jadual_negeri td, #jadual_negeri th { text-align: right; padding: 8px 0; border-bottom: 1px solid #DAB995; }
     #jadual_negeri td:first-child, #jadual_negeri th:first-child { text-align: left; }
 </style>
+<style>
+    #panel { position: fixed; inset: 0; z-index: 450; background: rgba(59,43,35,.55); display: flex; align-items: flex-end; }
+    #panel > div { background: #fff; width: 100%; max-width: 480px; margin: auto auto 0; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; max-height: 90vh; overflow: auto; }
+    #panel h3 { margin: 0 0 8px; color: #77594C; }
+    #panel p { margin: 0 0 4px; font-size: 13px; }
+    #panel textarea { text-transform: uppercase; }
+    #panel button { background: #77594C; min-height: 50px; margin-top: 10px; }
+    #panel .tapis button { background: #FCF0DC; color: #77594C; min-height: 44px; margin-top: 0; }
+    #panel .tapis button.aktif { background: #77594C; color: #fff; }
+    #panel button.sekunder { background: #fff; color: #77594C; border: 2px solid #77594C; }
+    .btn-edit { margin-top: 8px; padding: 8px; background: #fff; color: #77594C; border: 1px solid #77594C; }
+</style>
 </head>
 <body>
 
@@ -421,6 +433,22 @@
 
 </div>
 
+<div id="panel" class="hidden" role="dialog" aria-labelledby="panel_tajuk">
+    <div>
+        <h3 id="panel_tajuk"></h3>
+        <div id="panel_pilihan" class="tapis">
+            <button type="button" onclick="pilihStatus('BAIK')">BAIK</button>
+            <button type="button" onclick="pilihStatus('MUSNAH')">MUSNAH</button>
+            <button type="button" onclick="pilihStatus('HILANG')">HILANG</button>
+        </div>
+        <p id="panel_nota">Letak bekas baharu di spot yang selamat.</p>
+        <label for="panel_catatan">Catatan / spot baharu (pilihan)</label>
+        <textarea id="panel_catatan" rows="3"></textarea>
+        <button type="button" onclick="simpanPanel()">Simpan</button>
+        <button type="button" class="sekunder" onclick="tutupPanel()">Batal</button>
+    </div>
+</div>
+
 <div id="toast_batal" class="hidden" role="status">
     <span id="teks_batal"></span>
     <button type="button" onclick="batalKutip()">Batal</button>
@@ -621,10 +649,11 @@
                 <h3>${selamatHtml(item.id_bekas)} <span class="label-kitaran">R${item.r_semasa || 1}</span></h3>
                 <p>${selamatHtml(String(item.jalan_blok).replace(/'/g, ""))}</p>
                 <div class="btn-kumpulan">
-                    ${["BAIK", "MUSNAH", "HILANG"].map(st => `<button type="button" class="btn-status btn-${st.toLowerCase()}" onclick="prosesKad(${i}, '${st}')">${st}</button>`).join("")}
+                    ${["BAIK", "MUSNAH", "HILANG"].map(st => `<button type="button" class="btn-status btn-${st.toLowerCase()}" onclick="${st === "BAIK" ? "prosesKad" : "bukaPanel"}(${i}, '${st}')">${st}</button>`).join("")}
                 </div>
                 <details class="catatan-kad"><summary>+ Catatan / ubah spot</summary><input type="text" id="catatan-${i}" class="input-catatan-kad"></details>
-                <div class="selesai-teks">✅ ${selamatHtml(siap || "")}</div>
+                <div class="selesai-teks">✅ ${selamatHtml(siap ? siap.teks : "")}</div>
+                ${siap && belumHantar(siap.kumpulan) ? `<button type="button" class="btn-edit" onclick="bukaPanel(${i})">✏️ Edit</button>` : ""}
             </div>`;
         }).join("") + "<p id='tiada_padan' class='hidden' style='text-align:center'></p>";
         tapisCarianSO();
@@ -671,7 +700,7 @@
         rekod.push({ ...asas, tindakan: "KUTIP", status }, { ...asas, tindakan: "GANTI (R" + next_r + ")", status: "N/A" });
         localStorage.setItem("dataSO", JSON.stringify(rekod));
         const kutip = bacaSimpan("kutipSO", {});
-        kutip[kunciKutip(item)] = status + " → GANTI (R" + next_r + ")";
+        kutip[kunciKutip(item)] = { status, kumpulan, next_r, teks: status + " → GANTI (R" + next_r + ")" };
         localStorage.setItem("kutipSO", JSON.stringify(kutip));
 
         kiraRekod(); paparkanSejarahMini();
@@ -691,6 +720,49 @@
         document.querySelectorAll(".input-catatan-kad").forEach((x, i) => { x.value = nilai[i] || ""; if (x.value) x.parentElement.open = true; });
         // Selepas rekod dibuat, kosongkan carian supaya sedia untuk ID seterusnya
         if (cari) { document.getElementById("cari_id_so").value = ""; tapisCarianSO(); }
+    }
+
+    const belumHantar = k => bacaSimpan("dataSO", []).some(r => r.kumpulan === k);
+    let panel = null; // { i, status, edit }
+
+    // Tanpa status = betulkan rekod yang sudah disimpan
+    function bukaPanel(i, status) {
+        const item = senaraiKutip[i], siap = bacaSimpan("kutipSO", {})[kunciKutip(item)];
+        const edit = !status;
+        const rekod = edit ? bacaSimpan("dataSO", []).find(r => r.kumpulan === siap.kumpulan) : null;
+        if (edit && !rekod) { alert("Rekod sudah dihantar, tidak boleh diubah."); return; }
+        panel = { i, status: status || siap.status, edit };
+        document.getElementById("panel_catatan").value = edit ? rekod.CATATAN : document.getElementById("catatan-" + i).value;
+        document.getElementById("panel_pilihan").classList.toggle("hidden", !edit);
+        pilihStatus(panel.status);
+        document.getElementById("panel").classList.remove("hidden");
+    }
+
+    function pilihStatus(status) {
+        panel.status = status;
+        document.getElementById("panel_tajuk").innerText = senaraiKutip[panel.i].id_bekas + ": " + status;
+        document.getElementById("panel_nota").classList.toggle("hidden", status === "BAIK");
+        document.querySelectorAll("#panel_pilihan button").forEach(b => b.classList.toggle("aktif", b.innerText === status));
+    }
+
+    function tutupPanel() { document.getElementById("panel").classList.add("hidden"); panel = null; }
+
+    function simpanPanel() {
+        const { i, status, edit } = panel;
+        const catatan = document.getElementById("panel_catatan").value.toUpperCase();
+        if (!edit) {
+            document.getElementById("catatan-" + i).value = catatan;
+            tutupPanel(); prosesKad(i, status); return;
+        }
+        const kunci = kunciKutip(senaraiKutip[i]), kutip = bacaSimpan("kutipSO", {}), siap = kutip[kunci];
+        if (sedangHantar || !belumHantar(siap.kumpulan)) { tutupPanel(); alert("Rekod sedang atau sudah dihantar, tidak boleh diubah."); return; }
+        const rekod = bacaSimpan("dataSO", []);
+        rekod.filter(r => r.kumpulan === siap.kumpulan).forEach(r => { r.CATATAN = catatan; if (r.tindakan === "KUTIP") r.status = status; });
+        localStorage.setItem("dataSO", JSON.stringify(rekod));
+        siap.status = status; siap.teks = status + " → GANTI (R" + siap.next_r + ")";
+        localStorage.setItem("kutipSO", JSON.stringify(kutip));
+        document.getElementById("toast_batal").classList.add("hidden");
+        tutupPanel(); renderKekalCatatan(); paparkanSejarahMini();
     }
 
     function batalKutip() {
@@ -972,6 +1044,7 @@
             sedangHantar = false;
             butang.innerText = "Sync ☁️";
             paparkanSejarahMini();
+            if (senaraiKutip.length) renderKekalCatatan();
         }
     }
 

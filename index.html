@@ -219,6 +219,24 @@
     @keyframes pusing { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { button.proses::before { animation: none; } button { transition: none; } }
 </style>
+<style>
+    #mod_tab { margin-bottom: 10px; }
+    #mod_tab button, #tapis_periksa button { min-height: 44px; }
+    #panel_k { position: fixed; inset: 0; z-index: 460; background: rgba(59,43,35,.55); display: flex; align-items: flex-end; }
+    #panel_k > div { background: #fff; width: 100%; max-width: 480px; margin: auto auto 0; border-radius: 22px 22px 0 0; padding: 16px; box-sizing: border-box; max-height: 90vh; overflow: auto; }
+    #panel_k h3 { margin: 0 0 8px; color: #77594C; }
+    #panel_k button { background: #77594C; min-height: 50px; margin-top: 10px; }
+    #panel_k .pilih button { background: #fff; color: #77594C; border: 2px solid #77594C; }
+    #panel_k .pilih button[data-k="NEGATIF"].aktif { background: #3f7d4e; border-color: #3f7d4e; color: #fff; }
+    #panel_k .pilih button[data-k="POSITIF"].aktif { background: #b0453a; border-color: #b0453a; color: #fff; }
+    #panel_k .pilih, .spesies > div { display: flex; gap: 8px; align-items: center; }
+    .spesies label { margin-top: 12px; }
+    .spesies input { flex: 1; min-width: 0; text-align: center; margin: 0; }
+    #panel_k .spesies button { width: 52px; flex: none; margin: 0; font-size: 22px !important; }
+    #panel_k button.sekunder { background: #fff; color: #77594C; border: 2px solid #77594C; }
+    .btn-periksa { margin-top: 8px; padding: 10px; background: #77594C; }
+    #btn_tarik_periksa { margin: 18px 0 0; }
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-pasang" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-kutip" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-kpi" viewBox="0 0 24 24"><path d="M4 20V10M12 20V4M20 20v-7"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol><symbol id="i-muat" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-segar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-mesej" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-padam" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-kalendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-kilat" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></symbol><symbol id="i-amaran" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol></svg>
@@ -229,6 +247,7 @@
             <h2>Pemantauan Sticky Ovitrap</h2>
             <details id="menu"><summary aria-label="Menu"><svg class="ik"><use href="#i-menu"/></svg></summary><div>
                 <button type="button" onclick="window.open('https://forms.gle/zFEDbhqfwUkkF5nZ9', '_blank')"><svg class="ik"><use href="#i-mesej"/></svg>Maklum balas</button>
+                <button type="button" id="suis_modul" onclick="tukarModul()"></button>
                 <button type="button" class="btn-reset" onclick="resetMemori()"><svg class="ik"><use href="#i-padam"/></svg>Kosongkan memori</button>
             </div></details>
         </div>
@@ -375,6 +394,11 @@
 
     <!-- ================== TAB 2: KUTIPAN ================== -->
     <div id="tab_manifest" class="tab-content">
+        <div id="mod_tab" class="tapis">
+            <button type="button" id="mt_kutip" class="aktif" onclick="pilihMod('kutip')">Kutipan</button>
+            <button type="button" id="mt_periksa" onclick="pilihMod('periksa')">Keputusan</button>
+        </div>
+        <div id="mod_kutip">
         <details id="sesi_kutip" class="kotak" open>
             <summary>Sesi Kutipan <small id="ringkas_kutip"></small></summary>
             <label><svg class="ik"><use href="#i-kalendar"/></svg>Tarikh Kutipan:</label>
@@ -422,6 +446,22 @@
 
         <div id="ruang_kad_manifest">
             <p style="text-align:center;">Tarik senarai sebelum ke lapangan.</p>
+        </div>
+    </div>
+        <div id="mod_periksa" class="hidden">
+            <div class="kotak">
+                <div class="tajuk-kotak">Tarik bekas belum periksa</div>
+                <label for="negeri_periksa">Negeri:</label>
+                <select id="negeri_periksa"></select>
+                <label for="lokaliti_periksa">Lokaliti:</label>
+                <input type="text" id="lokaliti_periksa" list="senarai_lokaliti_pintar" placeholder="Taip lokaliti..." autocomplete="off">
+                <button type="button" id="btn_tarik_periksa" class="btn-tarik" onclick="tarikPeriksa()"><svg class="ik"><use href="#i-muat"/></svg>Tarik Senarai</button>
+            </div>
+            <div id="tapis_periksa" class="tapis">
+                <button type="button" id="tp_belum" class="aktif" onclick="pilihPeriksa(false)">Belum periksa</button>
+                <button type="button" id="tp_siap" onclick="pilihPeriksa(true)">Selesai</button>
+            </div>
+            <div id="senarai_periksa" style="margin-top:8px"></div>
         </div>
     </div> <!-- END TAB 2 -->
 
@@ -479,8 +519,27 @@
     </div>
 </div>
 
+<div id="panel_k" class="hidden" role="dialog" aria-labelledby="k_tajuk">
+    <div>
+        <h3 id="k_tajuk"></h3>
+        <div class="pilih">
+            <button type="button" data-k="NEGATIF" onclick="simpanKeputusan('NEGATIF')">Negatif</button>
+            <button type="button" data-k="POSITIF" onclick="pilihPositif()">Positif</button>
+        </div>
+        <div id="k_positif" class="hidden">
+            <div class="spesies"><label for="k_aegypti"><i>Ae. aegypti</i></label><div><button type="button" onclick="ubahBil('k_aegypti',-1)" aria-label="Kurang">−</button><input type="number" inputmode="numeric" min="0" id="k_aegypti" oninput="jumlahBil()"><button type="button" onclick="ubahBil('k_aegypti',1)" aria-label="Tambah">+</button></div></div>
+            <div class="spesies"><label for="k_albopictus"><i>Ae. albopictus</i></label><div><button type="button" onclick="ubahBil('k_albopictus',-1)" aria-label="Kurang">−</button><input type="number" inputmode="numeric" min="0" id="k_albopictus" oninput="jumlahBil()"><button type="button" onclick="ubahBil('k_albopictus',1)" aria-label="Tambah">+</button></div></div>
+            <div class="spesies"><label for="k_lain">Lain-lain</label><div><button type="button" onclick="ubahBil('k_lain',-1)" aria-label="Kurang">−</button><input type="number" inputmode="numeric" min="0" id="k_lain" oninput="jumlahBil()"><button type="button" onclick="ubahBil('k_lain',1)" aria-label="Tambah">+</button></div></div>
+            <p>Jumlah nyamuk dewasa: <b id="k_jumlah">0</b></p>
+            <button type="button" onclick="simpanKeputusan('POSITIF')">Simpan keputusan</button>
+        </div>
+        <button type="button" class="sekunder" onclick="el('panel_k').classList.add('hidden')">Tutup</button>
+    </div>
+</div>
+
 <div id="toast_batal" class="hidden" role="status">
     <span id="teks_batal"></span>
+    <button type="button" id="toast_isi" class="hidden" onclick="isiDariToast()">Isi keputusan</button>
     <button type="button" onclick="batalKutip()">Batal</button>
 </div>
 
@@ -621,13 +680,14 @@
     }
 
     function resetMemori() {
-        if (confirm("Kosongkan memori telefon ini? " + (JSON.parse(localStorage.getItem("dataSO")) || []).length + " rekod belum sync akan TERPADAM.")) {
+        if (confirm("Kosongkan memori telefon ini? " + jumlahBelumSync() + " rekod belum sync akan TERPADAM.")) {
             localStorage.removeItem("sejarahID_V2"); 
             localStorage.removeItem("manifestData_V3"); 
             localStorage.removeItem("manifestLokaliti_V3");
             localStorage.removeItem("manifestInfo_V3"); 
             localStorage.removeItem("dataSO");
             localStorage.removeItem("kutipSO");
+            localStorage.removeItem("periksaSO");
             document.getElementById("alat_kutip").classList.add("hidden");
             document.getElementById("sesi_kutip").open = true;
             sejarahID = {}; 
@@ -636,6 +696,7 @@
             alert("Memori telefon dibersihkan.");
             paparkanSejarahMini();
             kiraRekod();
+            paparPeriksa();
         }
     }
 
@@ -693,6 +754,7 @@
                 </div>
                 <details class="catatan-kad"><summary>+ Catatan / ubah spot</summary><input type="text" id="catatan-${i}" class="input-catatan-kad"></details>
                 <div class="selesai-teks"><svg class="ik"><use href="#i-ok"/></svg>${selamatHtml(siap ? siap.teks : "")}</div>
+                ${butangPeriksa(siap)}
                 ${siap && belumHantar(siap.kumpulan) ? `<button type="button" class="btn-edit" onclick="bukaPanel(${i})"><svg class="ik"><use href="#i-pasang"/></svg>Edit</button>` : ""}
             </div>`;
         }).join("") + "<p id='tiada_padan' class='hidden' style='text-align:center'></p>";
@@ -701,7 +763,7 @@
 
     function pilihTapis(t) {
         tapisan = t;
-        document.querySelectorAll(".tapis button").forEach(b => b.classList.toggle("aktif", b.dataset.tapis === t));
+        document.querySelectorAll("#alat_kutip .tapis button").forEach(b => b.classList.toggle("aktif", b.dataset.tapis === t));
         tapisCarianSO();
     }
 
@@ -743,7 +805,9 @@
         const asas = { negeri: info.negeri, daerah: info.daerah, lokaliti, organisasi: info.organisasi, nama_ketua: info.nama_ketua, jalan_blok: item.jalan_blok, tarikh, masa, id_bekas, latitud: latSemasa, longitud: lngSemasa, CATATAN, kumpulan };
 
         const rekod = bacaSimpan("dataSO", []);
-        rekod.push({ ...asas, tindakan: "KUTIP", status }, { ...asas, tindakan: "GANTI (R" + next_r + ")", status: "N/A" });
+        const kutip_id = idBaharu();
+        rekod.push({ ...asas, id: kutip_id, tindakan: "KUTIP", status }, { ...asas, tindakan: "GANTI (R" + next_r + ")", status: "N/A" });
+        if (status === "BAIK") tambahPeriksa({ ...asas, kutip_id });
         localStorage.setItem("dataSO", JSON.stringify(rekod));
         const kutip = bacaSimpan("kutipSO", {});
         kutip[kunciKutip(item)] = { status, kumpulan, next_r, teks: status + " → GANTI (R" + next_r + ")" };
@@ -752,7 +816,7 @@
         kiraRekod(); paparkanSejarahMini();
         renderKekalCatatan();
         batalTerakhir = { kumpulan, kunci: kunciKutip(item) };
-        tunjukNotis(id_bekas + ": " + status);
+        tunjukNotis(id_bekas + ": " + status, status === "BAIK" && modulHidup() ? kutip_id : "");
     }
 
     // Lukis semula tanpa menghilangkan catatan yang sedang ditaip pada kad lain
@@ -814,13 +878,19 @@
         const rekod = bacaSimpan("dataSO", []);
         rekod.filter(r => r.kumpulan === siap.kumpulan).forEach(r => { r.CATATAN = catatan; if (r.tindakan === "KUTIP") r.status = status; });
         localStorage.setItem("dataSO", JSON.stringify(rekod));
+        const k = rekod.find(r => r.kumpulan === siap.kumpulan && r.tindakan === "KUTIP");
+        if (status !== "BAIK") buangPeriksa(siap.kumpulan);
+        else if (k) { k.id = k.id || idBaharu(); localStorage.setItem("dataSO", JSON.stringify(rekod)); tambahPeriksa({ ...k, kutip_id: k.id }); }
         siap.status = status; siap.teks = status + " → GANTI (R" + siap.next_r + ")";
         localStorage.setItem("kutipSO", JSON.stringify(kutip));
         document.getElementById("toast_batal").classList.add("hidden");
         tutupPanel(); renderKekalCatatan(); paparkanSejarahMini();
     }
 
-    function tunjukNotis(teks) {
+    function tunjukNotis(teks, kutip_id) {
+        const isi = document.getElementById("toast_isi");
+        isi.dataset.id = kutip_id || "";
+        isi.classList.toggle("hidden", !kutip_id);
         if (navigator.vibrate) navigator.vibrate(60);
         document.getElementById("teks_batal").innerText = teks;
         document.getElementById("toast_batal").classList.remove("hidden");
@@ -869,6 +939,7 @@
         document.getElementById("toast_batal").classList.add("hidden");
         if (sedangHantar || baki.length === rekod.length) { alert("Rekod sudah dihantar, tidak boleh dibatalkan."); return; }
         localStorage.setItem("dataSO", JSON.stringify(baki));
+        buangPeriksa(batalTerakhir.kumpulan);
         const kutip = bacaSimpan("kutipSO", {});
         delete kutip[batalTerakhir.kunci];
         localStorage.setItem("kutipSO", JSON.stringify(kutip));
@@ -942,6 +1013,7 @@
         document.getElementById("kpi_bar").innerHTML =
             kumpulan("Organisasi (rekod)", d.organisasi, [["KKM", "KKM", "#77594C"], ["KOMUNITI", "Komuniti", "#77594C"]]) +
             kumpulan("Status bekas dikutip", d.status, [["BAIK", "Baik", "#3f7d4e"], ["MUSNAH", "Musnah", "#b0453a"], ["HILANG", "Hilang", "#b35c1e"]]) +
+            kadPeriksa(d.periksa) +
             kumpulan("Tindakan (rekod)", d.tindakan, [["PASANG", "Pasang", "#77594C"], ["KUTIP", "Kutip", "#77594C"], ["GANTI", "Ganti", "#77594C"]]);
 
         document.getElementById("kotak_negeri").classList.toggle("hidden", !!negeri);
@@ -1123,7 +1195,7 @@
     }
 
     function kiraRekod() {
-        const n = (JSON.parse(localStorage.getItem("dataSO")) || []).length;
+        const n = jumlahBelumSync();
         document.getElementById("rekod_count").innerText = n;
         const b = document.querySelector("button.sync");
         if (b.classList.contains("proses")) return; // jangan ganti teks semasa menghantar
@@ -1137,7 +1209,6 @@
         b.disabled = true; b.classList.add("proses"); b.innerText = teks;
         return () => { b.disabled = false; b.classList.remove("proses"); b.innerHTML = asal; };
     }
-    kiraRekod();
 
     const URL_HANTAR = WEB_APP_URL;
     // Susunan lajur selepas ID rekod (jadikan baris tajuk Sheet: id, ...)
@@ -1149,7 +1220,8 @@
         if (sedangHantar) return;
         if (!URL_HANTAR.startsWith("https://")) return alert("URL_HANTAR belum ditetapkan.");
         const semua = baca();
-        if (!semua.length) return alert("Tiada data baharu untuk di-sync.");
+        if (!jumlahBelumSync()) return alert("Tiada data baharu untuk di-sync.");
+        const bilKeputusan = keputusanBelumHantar().length;
         // Beri ID unik dan simpan dahulu, supaya hantaran semula tidak berganda
         semua.forEach(r => { r.id = r.id || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); });
         localStorage.setItem("dataSO", JSON.stringify(semua));
@@ -1174,7 +1246,8 @@
                     kiraRekod();
                 }
             }
-            document.getElementById("teks_berjaya").innerText = semua.length + " rekod dihantar. Ia akan muncul dalam Sheet dalam kira-kira 10 minit.";
+            await hantarKeputusan();
+            document.getElementById("teks_berjaya").innerText = (semua.length + bilKeputusan) + " rekod dihantar. Ia akan muncul dalam Sheet dalam kira-kira 10 minit.";
             document.getElementById("berjaya").classList.remove("hidden");
         } catch (e) {
             alert("Hantaran terhenti: " + e.message + ". Baki rekod masih dalam telefon.");
@@ -1184,6 +1257,7 @@
             kiraRekod();
             paparkanSejarahMini();
             if (senaraiKutip.length) renderKekalCatatan();
+            paparPeriksa();
         }
     }
 
@@ -1226,6 +1300,167 @@
     });
     window.addEventListener("load", pulihSesi);
     new ResizeObserver(() => document.documentElement.style.setProperty("--atas", document.querySelector("header").offsetHeight + "px")).observe(document.querySelector("header"));
+</script>
+
+<script>
+    // ===== MODUL KEPUTUSAN PEMERIKSAAN =====
+    const idBaharu = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    const bacaPeriksa = () => bacaSimpan("periksaSO", []);
+    function tulisPeriksa(s) {
+        // Simpan semua yang belum selesai/belum dihantar; rekod siap dihantar dihadkan 300
+        const siap = s.filter(x => x.keputusan && x.dihantar).slice(-300);
+        localStorage.setItem("periksaSO", JSON.stringify(s.filter(x => !(x.keputusan && x.dihantar) || siap.includes(x))));
+    }
+    const modulHidup = () => localStorage.getItem("modulKeputusan") !== "0";
+    const keputusanBelumHantar = () => bacaPeriksa().filter(x => x.keputusan && !x.dihantar);
+    const jumlahBelumSync = () => bacaSimpan("dataSO", []).length + keputusanBelumHantar().length;
+    let lihatSiap = false, idBuka = "";
+
+    function tambahPeriksa(r) {
+        const s = bacaPeriksa();
+        if (s.some(x => x.kutip_id === r.kutip_id)) return;
+        const { kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok } = r;
+        s.push({ kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok });
+        tulisPeriksa(s); paparPeriksa();
+    }
+    function buangPeriksa(kumpulan) {
+        tulisPeriksa(bacaPeriksa().filter(x => x.kumpulan !== kumpulan));
+        kiraRekod(); paparPeriksa();
+    }
+    function butangPeriksa(siap) {
+        const x = siap && modulHidup() && bacaPeriksa().find(x => x.kumpulan === siap.kumpulan);
+        if (!x) return "";
+        return `<button type="button" class="btn-periksa" onclick="bukaKeputusan('${selamatHtml(x.kutip_id)}')">${x.keputusan ? "Keputusan: " + teksKeputusan(x) : "Isi keputusan"}</button>`;
+    }
+    const teksKeputusan = x => x.keputusan === "POSITIF" ? "Positif (" + (x.aegypti + x.albopictus + x.lain) + ")" : "Negatif";
+
+    function paparPeriksa() {
+        const s = bacaPeriksa(), belum = s.filter(x => !x.keputusan), siap = s.filter(x => x.keputusan).reverse();
+        el("tp_belum").innerText = "Belum periksa (" + belum.length + ")";
+        el("tp_siap").innerText = "Selesai (" + siap.length + ")";
+        el("mt_periksa").innerText = "Keputusan" + (belum.length ? " (" + belum.length + ")" : "");
+        const senarai = lihatSiap ? siap : belum;
+        el("senarai_periksa").innerHTML = senarai.length ? senarai.slice(0, 200).map(x => `<div class="kad-bekas">
+                <h3>${selamatHtml(x.id_bekas)}</h3>
+                <p>${selamatHtml(x.lokaliti)} · dikutip ${selamatHtml(x.tarikh)} ${selamatHtml(String(x.jalan_blok || "").replace(/'/g, ""))}</p>
+                <button type="button" class="btn-periksa" onclick="bukaKeputusan('${selamatHtml(x.kutip_id)}')">${x.keputusan ? teksKeputusan(x) + (x.dihantar ? " · dihantar" : " · belum sync") : "Isi keputusan"}</button>
+            </div>`).join("") + (senarai.length > 200 ? "<p style='text-align:center'>200 pertama dipaparkan.</p>" : "")
+            : "<p style='text-align:center'>Tiada bekas dalam senarai ini.</p>";
+    }
+    function pilihPeriksa(siap) {
+        lihatSiap = siap;
+        el("tp_belum").classList.toggle("aktif", !siap); el("tp_siap").classList.toggle("aktif", siap);
+        paparPeriksa();
+    }
+    function pilihMod(m) {
+        el("mod_kutip").classList.toggle("hidden", m !== "kutip"); el("mod_periksa").classList.toggle("hidden", m !== "periksa");
+        el("mt_kutip").classList.toggle("aktif", m === "kutip"); el("mt_periksa").classList.toggle("aktif", m === "periksa");
+        if (m === "periksa") paparPeriksa();
+    }
+
+    function bukaKeputusan(kutip_id) {
+        const x = bacaPeriksa().find(x => x.kutip_id === kutip_id);
+        if (!x) return;
+        idBuka = kutip_id;
+        el("k_tajuk").innerText = "Keputusan " + x.id_bekas;
+        ["aegypti", "albopictus", "lain"].forEach(k => el("k_" + k).value = x[k] || 0);
+        document.querySelectorAll("#panel_k .pilih button").forEach(b => b.classList.toggle("aktif", b.dataset.k === x.keputusan));
+        el("k_positif").classList.toggle("hidden", x.keputusan !== "POSITIF");
+        jumlahBil();
+        el("panel_k").classList.remove("hidden");
+    }
+    function isiDariToast() {
+        el("toast_batal").classList.add("hidden");
+        bukaKeputusan(el("toast_isi").dataset.id);
+    }
+    function pilihPositif() {
+        document.querySelectorAll("#panel_k .pilih button").forEach(b => b.classList.toggle("aktif", b.dataset.k === "POSITIF"));
+        el("k_positif").classList.remove("hidden");
+    }
+    const bil = id => Math.max(0, Math.floor(Number(el(id).value) || 0));
+    function ubahBil(id, arah) { el(id).value = Math.max(0, bil(id) + arah); jumlahBil(); }
+    function jumlahBil() { el("k_jumlah").innerText = bil("k_aegypti") + bil("k_albopictus") + bil("k_lain"); }
+
+    function simpanKeputusan(keputusan) {
+        const positif = keputusan === "POSITIF";
+        const aegypti = positif ? bil("k_aegypti") : 0, albopictus = positif ? bil("k_albopictus") : 0, lain = positif ? bil("k_lain") : 0;
+        if (positif && !(aegypti + albopictus + lain)) return alert("Isi bilangan nyamuk bagi keputusan Positif.");
+        const s = bacaPeriksa(), x = s.find(x => x.kutip_id === idBuka);
+        if (!x) return;
+        // rid baharu setiap kali simpan: pembetulan dihantar sebagai baris terkini
+        Object.assign(x, { keputusan, aegypti, albopictus, lain, rid: idBaharu(), masa_periksa: new Date().toISOString(), dihantar: false });
+        tulisPeriksa(s);
+        el("panel_k").classList.add("hidden");
+        if (navigator.vibrate) navigator.vibrate(60);
+        kiraRekod(); paparPeriksa();
+        if (senaraiKutip.length) renderKekalCatatan();
+    }
+
+    async function hantarKeputusan() {
+        const semua = keputusanBelumHantar();
+        const petik = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        for (const negeri of new Set(semua.map(x => x.negeri))) {
+            const ikut = semua.filter(x => x.negeri === negeri);
+            for (let i = 0; i < ikut.length; i += 200) {
+                const kelompok = ikut.slice(i, i + 200);
+                const csv = kelompok.map(x => [x.rid, x.kutip_id, x.negeri, x.daerah, x.lokaliti, x.id_bekas, x.tarikh, x.keputusan, x.aegypti, x.albopictus, x.lain, x.aegypti + x.albopictus + x.lain, x.masa_periksa].map(petik).join(",")).join("\n");
+                const res = await fetch(URL_HANTAR, { method: "POST", body: JSON.stringify({ negeri: negeri === "WP KL DAN PUTRAJAYA" ? "WP KL&P" : negeri, batchId: "K-" + kelompok[0].rid + "-" + kelompok.length, csv }) });
+                const hasil = await res.json();
+                if (!hasil.ok) throw new Error(hasil.error);
+                const dihantar = new Set(kelompok.map(x => x.rid)), s = bacaPeriksa();
+                s.forEach(x => { if (dihantar.has(x.rid)) x.dihantar = true; });
+                tulisPeriksa(s); kiraRekod();
+            }
+        }
+    }
+
+    async function tarikPeriksa() {
+        const negeri = el("negeri_periksa").value, lokaliti = el("lokaliti_periksa").value.trim().toUpperCase();
+        if (!negeri || !lokaliti) return alert("Pilih negeri dan taip lokaliti.");
+        const pulih = proses(el("btn_tarik_periksa"), "Menarik senarai...");
+        try {
+            const data = await (await fetch(URL_HANTAR + "?action=periksa&negeri=" + encodeURIComponent(negeri) + "&lokaliti=" + encodeURIComponent(lokaliti))).json();
+            if (!data.belum) throw new Error(data.error);
+            const ada = new Set(data.belum.map(r => r.kutip_id));
+            // Buang item dari server yang sudah diisi orang lain
+            const s = bacaPeriksa().filter(x => !(x.pelayan && !x.keputusan && x.lokaliti === lokaliti && !ada.has(x.kutip_id)));
+            const punya = new Set(s.map(x => x.kutip_id));
+            data.belum.forEach(r => { if (!punya.has(r.kutip_id)) s.push({ ...r, pelayan: true }); });
+            tulisPeriksa(s); pilihPeriksa(false);
+            if (!data.belum.length) alert("Tiada bekas belum periksa di Sheet bagi lokaliti ini.");
+        } catch (e) {
+            alert("Gagal menarik senarai. Semak internet dan cuba lagi.");
+        } finally { pulih(); }
+    }
+
+    function kadPeriksa(p) {
+        if (!p || !p.dikutip) return "";
+        const peratus = p.diperiksa ? Math.round(p.positif * 100 / p.diperiksa) + "%" : "-";
+        const purata = p.diperiksa ? ((p.aegypti + p.albopictus + p.lain) / p.diperiksa).toFixed(2) : "-";
+        const baris = (a, b) => `<div class="bar baris"><span>${a}</span><b>${b}</b></div>`;
+        return `<div class="kotak"><div class="tajuk-kotak">Keputusan pemeriksaan</div>` +
+            baris("Diperiksa", p.diperiksa.toLocaleString('en-MY') + " daripada " + p.dikutip.toLocaleString('en-MY')) +
+            baris("SO positif", peratus + " (" + p.positif + ")") + baris("Purata nyamuk setiap SO diperiksa", purata) +
+            baris("<i>Ae. aegypti</i>", p.aegypti) + baris("<i>Ae. albopictus</i>", p.albopictus) + baris("Lain-lain", p.lain) + "</div>";
+    }
+
+    function gunaModul() {
+        const on = modulHidup();
+        el("suis_modul").innerText = "Modul keputusan: " + (on ? "HIDUP" : "MATI");
+        el("mod_tab").classList.toggle("hidden", !on);
+        if (!on) pilihMod("kutip");
+        if (senaraiKutip.length) renderKekalCatatan();
+    }
+    function tukarModul() {
+        localStorage.setItem("modulKeputusan", modulHidup() ? "0" : "1");
+        el("toast_batal").classList.add("hidden");
+        gunaModul(); el("menu").open = false;
+    }
+    window.addEventListener("load", () => {
+        el("negeri_periksa").innerHTML = el("negeri_manifest").innerHTML;
+        el("negeri_periksa").value = localStorage.getItem("manifestNegeri") || "";
+        gunaModul(); paparPeriksa(); kiraRekod();
+    });
 </script>
 
 <script>

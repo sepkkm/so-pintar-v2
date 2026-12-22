@@ -235,7 +235,11 @@
     #panel_k .spesies button { width: 52px; flex: none; margin: 0; font-size: 22px !important; }
     #panel_k button.sekunder { background: #fff; color: #77594C; border: 2px solid #77594C; }
     .btn-periksa { margin-top: 8px; padding: 10px; background: #77594C; }
-    #btn_tarik_periksa { margin: 18px 0 0; }
+    #btn_tarik_periksa, #btn_indeks { margin: 18px 0 0; }
+    .gulung { overflow-x: auto; }
+    #jadual_indeks { border-collapse: collapse; font-size: 13px; width: 100%; }
+    #jadual_indeks th, #jadual_indeks td { padding: 8px 6px; border-bottom: 1px solid #DAB995; text-align: right; white-space: nowrap; }
+    #jadual_indeks th:first-child { position: sticky; left: 0; background: #fff; text-align: left; }
 </style>
 </head>
 <body>
@@ -485,6 +489,15 @@
             <div id="kpi_bar"></div>
             <div class="kotak" id="kotak_negeri"><div class="tajuk-kotak">Mengikut negeri</div><table id="jadual_negeri"></table></div>
         </div>
+        <details class="kotak">
+            <summary>Keputusan ikut lokaliti</summary>
+            <label for="negeri_indeks">Negeri:</label>
+            <select id="negeri_indeks"></select>
+            <label for="lokaliti_indeks">Lokaliti:</label>
+            <input type="text" id="lokaliti_indeks" list="senarai_lokaliti_pintar" placeholder="Taip lokaliti..." autocomplete="off">
+            <button type="button" id="btn_indeks" class="btn-tarik" onclick="tarikIndeks()">Papar</button>
+            <div id="hasil_indeks" aria-live="polite"></div>
+        </details>
     </div> <!-- END TAB 3 -->
 
     <!-- STATUS BAWAH & SEJARAH MINI -->
@@ -807,7 +820,7 @@
         const rekod = bacaSimpan("dataSO", []);
         const kutip_id = idBaharu();
         rekod.push({ ...asas, id: kutip_id, tindakan: "KUTIP", status }, { ...asas, tindakan: "GANTI (R" + next_r + ")", status: "N/A" });
-        if (status === "BAIK") tambahPeriksa({ ...asas, kutip_id });
+        if (status === "BAIK") tambahPeriksa({ ...asas, kutip_id, pusingan: item.r_semasa || 1 });
         localStorage.setItem("dataSO", JSON.stringify(rekod));
         const kutip = bacaSimpan("kutipSO", {});
         kutip[kunciKutip(item)] = { status, kumpulan, next_r, teks: status + " → GANTI (R" + next_r + ")" };
@@ -880,7 +893,7 @@
         localStorage.setItem("dataSO", JSON.stringify(rekod));
         const k = rekod.find(r => r.kumpulan === siap.kumpulan && r.tindakan === "KUTIP");
         if (status !== "BAIK") buangPeriksa(siap.kumpulan);
-        else if (k) { k.id = k.id || idBaharu(); localStorage.setItem("dataSO", JSON.stringify(rekod)); tambahPeriksa({ ...k, kutip_id: k.id }); }
+        else if (k) { k.id = k.id || idBaharu(); localStorage.setItem("dataSO", JSON.stringify(rekod)); tambahPeriksa({ ...k, kutip_id: k.id, pusingan: senaraiKutip[i].r_semasa || 1 }); }
         siap.status = status; siap.teks = status + " → GANTI (R" + siap.next_r + ")";
         localStorage.setItem("kutipSO", JSON.stringify(kutip));
         document.getElementById("toast_batal").classList.add("hidden");
@@ -1013,7 +1026,6 @@
         document.getElementById("kpi_bar").innerHTML =
             kumpulan("Organisasi (rekod)", d.organisasi, [["KKM", "KKM", "#77594C"], ["KOMUNITI", "Komuniti", "#77594C"]]) +
             kumpulan("Status bekas dikutip", d.status, [["BAIK", "Baik", "#3f7d4e"], ["MUSNAH", "Musnah", "#b0453a"], ["HILANG", "Hilang", "#b35c1e"]]) +
-            kadPeriksa(d.periksa) +
             kumpulan("Tindakan (rekod)", d.tindakan, [["PASANG", "Pasang", "#77594C"], ["KUTIP", "Kutip", "#77594C"], ["GANTI", "Ganti", "#77594C"]]);
 
         document.getElementById("kotak_negeri").classList.toggle("hidden", !!negeri);
@@ -1319,8 +1331,8 @@
     function tambahPeriksa(r) {
         const s = bacaPeriksa();
         if (s.some(x => x.kutip_id === r.kutip_id)) return;
-        const { kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok } = r;
-        s.push({ kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok });
+        const { kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok, pusingan } = r;
+        s.push({ kutip_id, kumpulan, negeri, daerah, lokaliti, id_bekas, tarikh, jalan_blok, pusingan });
         tulisPeriksa(s); paparPeriksa();
     }
     function buangPeriksa(kumpulan) {
@@ -1341,7 +1353,7 @@
         el("mt_periksa").innerText = "Keputusan" + (belum.length ? " (" + belum.length + ")" : "");
         const senarai = lihatSiap ? siap : belum;
         el("senarai_periksa").innerHTML = senarai.length ? senarai.slice(0, 200).map(x => `<div class="kad-bekas">
-                <h3>${selamatHtml(x.id_bekas)}</h3>
+                <h3>${selamatHtml(x.id_bekas)}${x.pusingan ? ` <span class="label-kitaran">R${selamatHtml(x.pusingan)}</span>` : ""}</h3>
                 <p>${selamatHtml(x.lokaliti)} · dikutip ${selamatHtml(x.tarikh)} ${selamatHtml(String(x.jalan_blok || "").replace(/'/g, ""))}</p>
                 <button type="button" class="btn-periksa" onclick="bukaKeputusan('${selamatHtml(x.kutip_id)}')">${x.keputusan ? teksKeputusan(x) + (x.dihantar ? " · dihantar" : " · belum sync") : "Isi keputusan"}</button>
             </div>`).join("") + (senarai.length > 200 ? "<p style='text-align:center'>200 pertama dipaparkan.</p>" : "")
@@ -1403,7 +1415,7 @@
             const ikut = semua.filter(x => x.negeri === negeri);
             for (let i = 0; i < ikut.length; i += 200) {
                 const kelompok = ikut.slice(i, i + 200);
-                const csv = kelompok.map(x => [x.rid, x.kutip_id, x.negeri, x.daerah, x.lokaliti, x.id_bekas, x.tarikh, x.keputusan, x.aegypti, x.albopictus, x.lain, x.aegypti + x.albopictus + x.lain, x.masa_periksa].map(petik).join(",")).join("\n");
+                const csv = kelompok.map(x => [x.rid, x.kutip_id, x.negeri, x.daerah, x.lokaliti, x.id_bekas, x.tarikh, x.keputusan, x.aegypti, x.albopictus, x.lain, x.aegypti + x.albopictus + x.lain, x.masa_periksa, x.pusingan ? "R" + x.pusingan : ""].map(petik).join(",")).join("\n");
                 const res = await fetch(URL_HANTAR, { method: "POST", body: JSON.stringify({ negeri: negeri === "WP KL DAN PUTRAJAYA" ? "WP KL&P" : negeri, batchId: "K-" + kelompok[0].rid + "-" + kelompok.length, csv }) });
                 const hasil = await res.json();
                 if (!hasil.ok) throw new Error(hasil.error);
@@ -1433,15 +1445,43 @@
         } finally { pulih(); }
     }
 
-    function kadPeriksa(p) {
-        if (!p || !p.dikutip) return "";
-        const peratus = p.diperiksa ? Math.round(p.positif * 100 / p.diperiksa) + "%" : "-";
-        const purata = p.diperiksa ? ((p.aegypti + p.albopictus + p.lain) / p.diperiksa).toFixed(2) : "-";
-        const baris = (a, b) => `<div class="bar baris"><span>${a}</span><b>${b}</b></div>`;
-        return `<div class="kotak"><div class="tajuk-kotak">Keputusan pemeriksaan</div>` +
-            baris("Diperiksa", p.diperiksa.toLocaleString('en-MY') + " daripada " + p.dikutip.toLocaleString('en-MY')) +
-            baris("SO positif", peratus + " (" + p.positif + ")") + baris("Purata nyamuk setiap SO diperiksa", purata) +
-            baris("<i>Ae. aegypti</i>", p.aegypti) + baris("<i>Ae. albopictus</i>", p.albopictus) + baris("Lain-lain", p.lain) + "</div>";
+    function paparIndeks() {
+        const d = bacaSimpan("indeksSO", null), ruang = el("hasil_indeks");
+        if (!d) return;
+        el("negeri_indeks").value = d.negeri; el("lokaliti_indeks").value = d.lokaliti;
+        if (!d.pusingan.length) { ruang.innerHTML = "<p>Tiada rekod. Semak ejaan lokaliti dan pilihan negeri.</p>"; return; }
+        const bahagi = (a, b, k = 1) => b ? (a * k / b).toFixed(2) : "–";
+        const lengkap = x => x.dikutip >= x.dipasang && !x.belum;
+        const baris = [
+            ["Tarikh kutip", x => selamatHtml(x.tarikh || "–")],
+            ["SO dipasang", x => x.dipasang],
+            ["SO diperiksa (a)", x => x.diperiksa ? x.diperiksa : "–"],
+            ["SO positif (b)", x => x.diperiksa ? x.positif : "–"],
+            ["<i>Ae. aegypti</i>", x => x.diperiksa ? x.aegypti : "–"],
+            ["<i>Ae. albopictus</i>", x => x.diperiksa ? x.albopictus : "–"],
+            ["% kerosakan", x => x.dikutip && x.dipasang ? bahagi(x.rosak, x.dipasang, 100) + "%" : "–"],
+            ["STI", x => x.diperiksa ? bahagi(x.positif, x.diperiksa, 100) + "%" : "–"],
+            ["SOLI", x => bahagi(x.aegypti + x.albopictus, x.diperiksa)],
+            ["SOPI", x => bahagi(x.aegypti + x.albopictus, x.positif)],
+            ["Status", x => lengkap(x) ? "Lengkap" : "Belum lengkap"]
+        ];
+        ruang.innerHTML = `<p><b>${selamatHtml(d.lokaliti)}</b> · ${selamatHtml(d.negeri)}<br>Dikira pada ${selamatHtml(d.masa)}</p>
+            <div class="gulung"><table id="jadual_indeks"><tr><th></th>${d.pusingan.map(x => `<th>R${Number(x.r)}</th>`).join("")}</tr>` +
+            baris.map(([label, f]) => `<tr><th>${label}</th>${d.pusingan.map(x => `<td>${f(x)}</td>`).join("")}</tr>`).join("") + "</table></div>";
+    }
+    async function tarikIndeks() {
+        const negeri = el("negeri_indeks").value, lokaliti = el("lokaliti_indeks").value.trim().toUpperCase();
+        if (!negeri || !lokaliti) return alert("Pilih negeri dan taip lokaliti.");
+        const pulih = proses(el("btn_indeks"), "Mengira...");
+        try {
+            const data = await (await fetch(URL_HANTAR + "?action=indeks&negeri=" + encodeURIComponent(negeri) + "&lokaliti=" + encodeURIComponent(lokaliti))).json();
+            if (!data.pusingan) throw new Error(data.error);
+            const masa = new Date().toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+            localStorage.setItem("indeksSO", JSON.stringify({ negeri, lokaliti, masa, pusingan: data.pusingan }));
+            paparIndeks();
+        } catch (e) {
+            alert("Gagal mengira. Semak internet dan cuba lagi.");
+        } finally { pulih(); }
     }
 
     function gunaModul() {
@@ -1459,7 +1499,8 @@
     window.addEventListener("load", () => {
         el("negeri_periksa").innerHTML = el("negeri_manifest").innerHTML;
         el("negeri_periksa").value = localStorage.getItem("manifestNegeri") || "";
-        gunaModul(); paparPeriksa(); kiraRekod();
+        el("negeri_indeks").innerHTML = el("negeri_manifest").innerHTML;
+        gunaModul(); paparPeriksa(); paparIndeks(); kiraRekod();
     });
 </script>
 

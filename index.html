@@ -1,0 +1,830 @@
+Code html on github
+
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem SO Pintar</title>
+    
+    <!-- Ikon Browser Menggunakan Emoji Nyamuk -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦟</text></svg>">
+
+    <!-- Library Chart.js untuk lukis graf KPI -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f7f6; padding-bottom: 80px; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; margin-top: 0; }
+        label { font-weight: bold; margin-top: 10px; display: block; }
+        input, select, textarea, button { width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc; box-sizing: border-box; }
+        textarea { resize: vertical; }
+        button { background-color: #28a745; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 15px; }
+        button.sync { background-color: #007bff; }
+        
+        button.btn-refresh { 
+            background-color: rgb(23, 162, 184, 0.9); color: white; border: none; padding: 15px; width: auto; font-size: 1em; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            position: fixed; bottom: 20px; right: 20px; z-index: 1000; transition: background-color 0.3s; margin-top: 0;
+        }
+        button.btn-refresh:active { background-color: #117a8b; }
+
+        button.btn-reset { background-color: #dc3545; color: white; border: none; padding: 5px 10px; margin-top: 10px; width: 100%; font-size: 0.85em; border-radius: 5px; cursor: pointer; }
+        .hidden { display: none !important; }
+        .status-box { margin-top: 15px; padding: 10px; background: #e9ecef; border-radius: 5px; font-size: 0.9em; border: 1px solid #ddd; }
+        .flex-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+        input[type="text"], textarea { text-transform: uppercase; }
+        .teks-amaran { color: red; font-size: 0.85em; font-weight: bold; display: none; margin-top: 2px; }
+        .teks-info { color: #007bff; font-size: 0.85em; font-weight: bold; display: block; margin-top: 5px; }
+        .mod-pukal-box { margin-top: 15px; background: #e3f2fd; padding: 10px; border-radius: 5px; border: 1px solid #90caf9; }
+        .ruang-premis { margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 5px; border-left: 3px solid #17a2b8; }
+        .ruang-premis label { font-size: 0.9em; color: #555; margin-top: 5px; }
+        
+        .tab-header { display: flex; margin-bottom: 15px; border-bottom: 2px solid #ddd; }
+        .tab-btn { flex: 1; padding: 10px; background: #f8f9fa; border: none; font-weight: bold; cursor: pointer; color: #666; margin-top: 0; border-radius: 5px 5px 0 0; }
+        .tab-btn.aktif { background: #007bff; color: white; }
+        .tab-content { display: none; }
+        .tab-content.aktif { display: block; }
+        
+        .kad-bekas { background: #fffdf5; border: 1px solid #ffc107; border-radius: 8px; padding: 15px; margin-bottom: 15px; }
+        .kad-bekas h3 { margin: 0 0 5px 0; color: #333; font-size: 1.1em; }
+        .kad-bekas p { margin: 0 0 10px 0; font-size: 0.85em; color: #555; font-weight: bold; }
+        .input-catatan-kad { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.85em; box-sizing: border-box; text-transform: uppercase;}
+        .btn-kumpulan { display: flex; gap: 5px; }
+        .btn-status { flex: 1; padding: 10px; border: none; border-radius: 5px; color: white; font-weight: bold; cursor: pointer; margin-top: 0; font-size: 0.9em; }
+        .btn-baik { background-color: #28a745; }
+        .btn-musnah { background-color: #dc3545; }
+        .btn-hilang { background-color: #fd7e14; }
+        .selesai { background: #e9ecef; border-color: #ccc; opacity: 0.85; }
+        .selesai-teks { display: none; color: #28a745; font-weight: bold; margin-top: 10px; font-size: 0.9em; text-align: center; }
+        .selesai .selesai-teks { display: block; }
+        .selesai .btn-kumpulan { display: none; } 
+        .btn-tarik { width: 100%; background: #6f42c1; color: white; padding: 12px; border: none; border-radius: 5px; font-weight: bold; margin-bottom: 15px; cursor: pointer; margin-top: 0; }
+        .label-kitaran { font-size: 0.8em; color: #007bff; font-weight: bold; background: #e3f2fd; padding: 2px 6px; border-radius: 4px; }
+        .bahagian-induk { background: #fdfbf7; padding: 15px; border-radius: 8px; border: 1px solid #e0dcd3; margin-bottom: 15px; }
+
+        /* Gaya untuk Dashboard KPI */
+        .dash-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .card { border-radius: 8px; padding: 15px 10px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: center; }
+        .card h2 { margin: 0 0 5px 0; font-size: 1.8em; font-weight: bold; } 
+        .card h3 { margin: 0; font-size: 0.7em; color: #555; text-transform: uppercase; line-height: 1.3; font-weight: bold; } 
+        
+        .card-biru { background-color: #e8f4fd; border: 1px solid #d1e7fc; }
+        .card-biru h2, .card-biru h3 { color: #10558d; }
+        .card-hijau { background-color: #eef8ee; border: 1px solid #d4ecd5; }
+        .card-hijau h2, .card-hijau h3 { color: #2e7d32; }
+        .card-putih { background-color: #fafbfc; border: 1px solid #eee; }
+        .card-putih h3 { color: #666; }
+        .card-putih.txt-biru h2 { color: #3483fa; }
+        .card-putih.txt-oren h2 { color: #f58220; }
+
+        .chart-container { background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 15px; position: relative; width: 100%; box-sizing: border-box;}
+        .chart-title { text-align: center; font-size: 0.9em; font-weight: bold; margin-bottom: 10px; color: #333; }
+ 
+        /* GAYA BUTANG MAKLUM BALAS */
+        .btn-feedback { 
+            background-color: #ffc107; color: #333; border: none; padding: 12px 15px; width: auto; font-size: 1em; font-weight: bold; border-radius: 50px; cursor: pointer; box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            position: fixed; bottom: 20px; left: 20px; z-index: 1000; transition: background-color 0.3s; margin-top: 0;
+        }
+        .btn-feedback:active { background-color: #e0a800; }
+        
+        /* List Sejarah Mini */
+        .sejarah-list { margin:5px 0 0 0; padding-left: 20px; font-size: 0.85em; color: #444; }
+        .sejarah-list li { margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>(DRY RUN) Pemantauan SO</h2>
+
+    <div class="tab-header">
+        <button class="tab-btn aktif" id="btn-tab-manual" onclick="bukaTab('manual')">Borang Pasang</button>
+        <button class="tab-btn" id="btn-tab-manifest" onclick="bukaTab('manifest')">Senarai Kutipan</button>
+        <button class="tab-btn" id="btn-tab-dashboard" onclick="bukaTab('dashboard')">📊 KPI</button>
+    </div>
+
+    <!-- ================== TAB 1: BORANG MANUAL (PEMASANGAN SAHAJA) ================== -->
+    <div id="tab_manual" class="tab-content aktif">
+        
+        <div class="bahagian-induk">
+            <!-- INPUT TARIKH PEMASANGAN (BACKDATE) -->
+            <label style="margin-top:0; color:#0056b3;">📅 Tarikh Pemasangan:</label>
+            <input type="date" id="tarikh_pemasangan" required>
+        
+            <label>Negeri:</label>
+            <select id="pilih_negeri" onchange="urusNegeri()" required>
+                <option value="">-- PILIH NEGERI --</option>
+                <option value="JOHOR">JOHOR</option>
+                <option value="KEDAH">KEDAH</option>
+                <option value="KELANTAN">KELANTAN</option>
+                <option value="MELAKA">MELAKA</option>
+                <option value="NEGERI SEMBILAN">NEGERI SEMBILAN</option>
+                <option value="PAHANG">PAHANG</option>
+                <option value="PERAK">PERAK</option>
+                <option value="PERLIS">PERLIS</option>
+                <option value="PULAU PINANG">PULAU PINANG</option>
+                <option value="SABAH">SABAH</option>
+                <option value="SARAWAK">SARAWAK</option>
+                <option value="SELANGOR">SELANGOR</option>
+                <option value="TERENGGANU">TERENGGANU</option>
+                <option value="WP KL DAN PUTRAJAYA">WP KL&P</option>
+                <option value="WP LABUAN">WP LABUAN</option>
+                <option value="MKAK">MKAK</option>
+            </select>
+
+            <div id="ruang_daerah">
+                <label>Daerah:</label>
+                <select id="pilih_daerah" required>
+                    <option value="">-- SILA PILIH NEGERI DAHULU --</option>
+                </select>
+            </div>
+
+            <label>Organisasi:</label>
+            <select id="pilih_organisasi" required>
+                <option value="">-- PILIH ORGANISASI --</option>
+                <option value="KKM">KKM</option>
+                <option value="KOMUNITI">KOMUNITI</option>
+            </select>
+
+            <label>Nama Ketua:</label>
+            <input type="text" id="nama_ketua" placeholder="MASUKKAN NAMA KETUA..." required>
+        </div>
+        
+        <!-- STATUS AKTIVITI & WABAK -->
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1;">
+                <label>Status Aktiviti:</label>
+                <select id="status_aktiviti">
+                    <option value="">-- TIADA --</option>
+                    <option value="EI">EI</option>
+                    <option value="ERA">ERA</option>
+                </select>
+            </div>
+            <div style="flex:1;">
+                <label>Status Wabak:</label>
+                <select id="status_wabak">
+                    <option value="">-- TIADA --</option>
+                    <option value="WT">WT</option>
+                    <option value="WTK">WTK</option>
+                    <option value="HS">HS</option>
+                </select>
+            </div>
+        </div>
+
+        <label>Lokaliti:</label>
+        <select id="pilih_lokaliti_manual" onchange="kemaskiniLokaliti()" required>
+            <option value="">-- PILIH LOKALITI --</option>
+            <option value="KG SETIA">KG SETIA</option>
+            <option value="TAMAN MAJU">TAMAN MAJU</option>
+            <option value="DESA AMAN">DESA AMAN</option>
+            <option value="LAIN">➕ TAIP LOKALITI BAHARU...</option>
+        </select>
+        <input type="text" id="lokaliti" class="hidden" placeholder="TAIP NAMA LOKALITI..." oninput="janaSenaraiID()">
+
+        <label>Jenis Kediaman:</label>
+        <select id="jenis_premis" onchange="urusJenisPremis()">
+            <option value="">-- PILIH JENIS --</option>
+            <option value="STRATA">STRATA (BERTINGKAT)</option>
+            <option value="LANDED">LANDED (ATAS TANAH)</option>
+        </select>
+
+        <div id="ruang_strata" class="hidden ruang-premis" style="border-left-color: #007bff;">
+            <label>Blok:</label>
+            <input type="text" id="strata_blok" placeholder="CONTOH: A">
+            <label>Tingkat:</label>
+            <input type="text" id="strata_tingkat" placeholder="CONTOH: 3">
+        </div>
+
+        <div id="ruang_landed" class="hidden ruang-premis" style="border-left-color: #28a745;">
+            <label>Jalan:</label>
+            <input type="text" id="landed_jalan" placeholder="CONTOH: JALAN KASTURI 1">
+        </div>
+
+        <!-- RUANG CATATAN (DIPINDAHKAN KE BAWAH JALAN) -->
+        <label>Catatan / Kedudukan SO:</label>
+        <textarea id="catatan" rows="2" placeholder="CONTOH: TEPI PAGAR..."></textarea>
+
+        <label>Jumlah Bekas:</label>
+        <select id="jumlah_bekas" onchange="urusJumlahBekas()">
+            <option value="">-- PILIH JUMLAH --</option>
+            <option value="150">150</option>
+            <option value="300">300</option>
+            <option value="600">600</option>
+            <option value="CUSTOM">CUSTOM (MASUKKAN JUMLAH)</option>
+        </select>
+        <input type="number" id="jumlah_custom" class="hidden" placeholder="Masukkan jumlah (Contoh: 50)" oninput="janaSenaraiID()">
+
+        <div id="ruang_kitaran">
+            <label style="color:#007bff;">Tahap Kitaran Bekas (R):</label>
+            <select id="kitaran_bekas">
+                <option value="R1">R1 (Pemasangan Pertama)</option>
+                <option value="R2">R2</option>
+                <option value="R3">R3</option>
+                <option value="R4">R4</option>
+                <option value="R5">R5</option>
+                <option value="R6">R6</option>
+                <option value="R7">R7</option>
+            </select>
+        </div>
+
+        <div class="mod-pukal-box">
+            <label style="margin-top:0; cursor:pointer; font-size: 0.9em;">
+                <input type="checkbox" id="mod_pukal" onchange="urusPukal()"> ⚡ Mod Pukal (Jika Catatan & Titik GPS Sama)
+            </label>
+        </div>
+
+        <label id="label_id_utama">ID Bekas:</label>
+        <select id="id_bekas" onchange="semakID(this, 'amaran_id_utama')" required>
+            <option value="">-- PILIH ID --</option>
+        </select>
+        <span id="amaran_id_utama" class="teks-amaran">⚠️ ID ini telah diisi di lokaliti ini! (Boleh diteruskan jika pembetulan)</span>
+
+        <div id="ruang_pukal_akhir" class="hidden">
+            <label style="color:#0056b3;">ID Bekas (AKHIR):</label>
+            <select id="id_bekas_akhir">
+                <option value="">-- PILIH ID --</option>
+            </select>
+        </div>
+
+        <button onclick="simpanData()">Simpan Rekod Pemasangan 💾</button>
+        
+    </div> <!-- END TAB 1 -->
+
+
+    <!-- ================== TAB 2: SENARAI KUTIPAN ================== -->
+    <div id="tab_manifest" class="tab-content">
+        
+        <div style="padding: 10px; background: #e3f2fd; border-bottom: 2px solid #90caf9; position: sticky; top: 0; z-index: 100; margin-bottom:10px;">
+            <label style="margin-top:0; font-size:0.85em; color:#0056b3;">📅 Tarikh Kutipan:</label>
+            <input type="date" id="tarikh_kutipan" style="margin-bottom: 10px;" required>
+            <input type="text" id="cari_id_so" placeholder="🔍 Cari ID SO... (Contoh: 005)" onkeyup="tapisCarianSO()" style="border: 2px solid #007bff; padding: 12px; font-weight:bold; margin-top:0;">
+        </div>
+
+        <label>Negeri (untuk kutipan):</label>
+        <select id="negeri_manifest">
+                <option value="">-- PILIH NEGERI --</option>
+                <option value="JOHOR">JOHOR</option>
+                <option value="KEDAH">KEDAH</option>
+                <option value="KELANTAN">KELANTAN</option>
+                <option value="MELAKA">MELAKA</option>
+                <option value="NEGERI SEMBILAN">NEGERI SEMBILAN</option>
+                <option value="PAHANG">PAHANG</option>
+                <option value="PERAK">PERAK</option>
+                <option value="PERLIS">PERLIS</option>
+                <option value="PULAU PINANG">PULAU PINANG</option>
+                <option value="SABAH">SABAH</option>
+                <option value="SARAWAK">SARAWAK</option>
+                <option value="SELANGOR">SELANGOR</option>
+                <option value="TERENGGANU">TERENGGANU</option>
+                <option value="WP KL DAN PUTRAJAYA">WP KL&P</option>
+                <option value="WP LABUAN">WP LABUAN</option>
+                <option value="MKAK">MKAK</option>
+            </select>
+        <label>Cari Lokaliti (Internet Diperlukan):</label>
+        <div style="display:flex; gap:5px;">
+            <input type="text" id="lokaliti_manifest" list="senarai_lokaliti_pintar" placeholder="🔍 Taip lokaliti..." autocomplete="off" style="flex:3;" required>
+            <button type="button" onclick="tarikSenaraiLokaliti(true)" style="flex:1; margin-top:5px; background:#17a2b8; padding:10px;">🔄</button>
+        </div>
+        
+        <!-- Pangkalan Data Mini untuk Cadangan -->
+        <datalist id="senarai_lokaliti_pintar">
+        </datalist>
+        
+        <button type="button" class="btn-tarik" onclick="tarikSenarai()">⬇️ Tarik Senarai Bekas (R)</button>
+        
+        <div id="ruang_kad_manifest">
+            <p style="text-align: center; font-size: 0.9em; color: #777;">Sila tarik senarai sebelum ke lapangan.</p>
+        </div>
+    </div> <!-- END TAB 2 -->
+    
+    <!-- ================== TAB 3: DASHBOARD ================== -->
+    <div id="tab_dashboard" class="tab-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <p id="dash_status" style="font-size:0.85em; color:#007bff; font-weight:bold; margin:0;">Sedia Memuat Turun...</p>
+            <button type="button" onclick="tarikDashboard()" style="width:auto; padding:5px 10px; margin:0; background:#6c757d; font-size:0.8em; color:white; border-radius:4px; border:none;">🔄 Segarkan</button>
+        </div>
+
+        <div id="ruang_dashboard" class="hidden">
+            <p id="masa_kemaskini" style="text-align: center; font-size: 0.8em; color: #888; margin-top: 0; margin-bottom: 15px;">Kemas kini terakhir: -</p>
+            <div class="dash-cards">
+                <div class="card card-biru"><h2 id="d_rekod">0</h2><h3>Jumlah Keseluruhan SO</h3></div>
+                <div class="card card-hijau"><h2 id="d_aktiviti">0</h2><h3>Jumlah Pemasangan Keseluruhan</h3></div>
+                <div class="card card-putih txt-biru"><h2 id="d_negeri">0</h2><h3>Negeri Aktif</h3></div>
+                <div class="card card-putih txt-oren"><h2 id="d_lokaliti">0</h2><h3>Lokaliti Aktif</h3></div>
+            </div>
+            
+            <div class="chart-container"><div class="chart-title">Perbandingan Organisasi</div><canvas id="grafOrganisasi"></canvas></div>
+            <div class="chart-container"><div class="chart-title">Peratusan Tindakan</div><canvas id="grafTindakan"></canvas></div>
+            <div class="chart-container"><div class="chart-title">Status Bekas</div><canvas id="grafStatus"></canvas></div>
+            <div class="chart-container"><div class="chart-title">📍 Taburan SO & Pemasangan Mengikut Negeri</div><canvas id="grafNegeri"></canvas></div>
+        </div>
+    </div> <!-- END TAB 3 -->
+
+    <!-- STATUS BAWAH & SEJARAH MINI -->
+    <div id="ruang_status_global">
+        
+        <div class="status-box" style="background:#fffdf5; border-color:#ffc107;">
+            <strong>📜 5 Rekod Terakhir Disimpan:</strong>
+            <ul id="list_sejarah_mini" class="sejarah-list">
+                <li>Belum ada rekod.</li>
+            </ul>
+        </div>
+
+        <button class="sync" onclick="syncData()">Sync ke Server ☁️</button>
+        <div class="status-box">
+            <div class="flex-row" style="margin-bottom: 5px;">
+                <div><strong>Status GPS:</strong> <span id="gps_status">Menunggu...</span></div>
+            </div>
+            <strong>Rekod Belum Sync:</strong> <span id="rekod_count">0</span>
+            <button type="button" class="btn-reset" onclick="resetMemori()">🧹 Kosongkan Memori [SELESAI]</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- BUTANG REFRESH TERAPUNG -->
+<button type="button" class="btn-refresh" onclick="dapatkanGPS()">🔄 GPS</button>
+    
+<!-- BUTANG MAKLUM BALAS TERAPUNG -->
+<button type="button" class="btn-feedback" onclick="window.open('https://forms.gle/zFEDbhqfwUkkF5nZ9', '_blank')">💬 Feedback</button>
+
+<script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwhmvu5TW9Ohm5k5YFI6ZMZm8fb5Isq_Nl9OBGLTD08A9j1M6PQtr6gICOrKRF_f4k/exec"; 
+
+    let latSemasa = "";
+    let lngSemasa = "";
+    let sejarahID = JSON.parse(localStorage.getItem("sejarahID_V2")) || {}; 
+    let myCharts = {}; 
+    let grafDahPernahLoad = false; 
+
+    const senaraiDaerah = {
+        "JOHOR": ["BATU PAHAT", "JOHOR BAHRU", "KLUANG", "KOTA TINGGI", "KULAIJAYA", "MERSING", "MUAR", "PONTIAN", "SEGAMAT", "LEDANG", "TANGKAK"],
+        "KEDAH": ["BALING", "BANDAR BAHARU", "KOTA SETAR", "KUALA MUDA", "KUBANG PASU", "KULIM", "LANGKAWI", "PADANG TERAP", "PENDANG", "POKOK SENA", "SIK", "YAN"],
+        "KELANTAN": ["BACHOK", "GUA MUSANG", "JELI", "KOTA BHARU", "KUALA KRAI", "MACHANG", "PASIR MAS", "PASIR PUTEH", "TANAH MERAH", "TUMPAT"],
+        "MELAKA": ["ALOR GAJAH", "JASIN", "MELAKA TENGAH"],
+        "NEGERI SEMBILAN": ["JELEBU", "JEMPOL", "KUALA PILAH", "PORT DICKSON", "REMBAU", "SEREMBAN", "TAMPIN"],
+        "PAHANG": ["BERA", "BENTONG", "CAMERON HIGHLANDS", "JERANTUT", "KUANTAN", "LIPIS", "MARAN", "PEKAN", "RAUB", "ROMPIN", "TEMERLOH"],
+        "PERAK": ["BATANG PADANG", "HILIR PERAK", "HULU PERAK", "KAMPAR", "KERIAN", "KINTA", "KUALA KANGSAR", "LARUT MATANG SELAMA", "MANJUNG", "MUALLIM", "PERAK TENGAH", "BAGAN DATUK"],
+        "PERLIS": ["KANGAR"],
+        "PULAU PINANG": ["BARAT DAYA", "SEBERANG PERAI SELATAN", "SEBERANG PERAI TENGAH", "SEBERANG PERAI UTARA", "TIMUR LAUT"],
+        "SABAH": ["BEAUFORT", "BELURAN", "KENINGAU", "KINABATANGAN", "KOTA BELUD", "KOTA KINABALU", "KOTA MARUDU", "KUALA PENYU", "KUDAT", "KUNAK", "LAHAD DATU", "NABAWAN", "PAPAR", "PENAMPANG", "PUTATAN", "PITAS", "RANAU", "SANDAKAN", "SEMPORNA", "SIPITANG", "TAMBUNAN", "TAWAU", "TENOM", "TONGOD", "TUARAN", "KALABAKAN"],
+        "SARAWAK": ["BETONG", "BINTULU", "KAPIT", "KUCHING", "LIMBANG", "MIRI", "MUKAH", "SAMARAHAN", "SARIKEI", "SERIAN", "SIBU", "SRI AMAN"],
+        "SELANGOR": ["GOMBAK", "HULU LANGAT", "HULU SELANGOR", "KLANG", "KUALA LANGAT", "KUALA SELANGOR", "PETALING", "SABAK BERNAM", "SEPANG"],
+        "TERENGGANU": ["BESUT", "DUNGUN", "HULU TERENGGANU", "KEMAMAN", "KUALA NERUS", "KUALA TERENGGANU", "MARANG", "SETIU"],
+        "WP KL DAN PUTRAJAYA": ["KUALA LUMPUR", "PUTRAJAYA", "KEPONG", "TITIWANGSA", "LEMBAH PANTAI", "CHERAS"],
+        "WP LABUAN": ["LABUAN"]
+    };
+
+    function setTarikhHariIni() {
+        let today = new Date().toISOString().split('T')[0];
+        document.getElementById("tarikh_pemasangan").value = today;
+        document.getElementById("tarikh_kutipan").value = today;
+    }
+
+    function formatTarikh(tarikhInput) {
+        if (!tarikhInput) return new Date().toLocaleDateString('en-GB');
+        let parts = tarikhInput.split('-');
+        if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        return tarikhInput;
+    }
+
+    function urusNegeri() {
+        let negeri = document.getElementById("pilih_negeri").value;
+        let selectDaerah = document.getElementById("pilih_daerah");
+        let ruangDaerah = document.getElementById("ruang_daerah");
+
+        if (negeri === "MKAK") {
+            ruangDaerah.classList.add("hidden");
+            selectDaerah.innerHTML = '<option value="TIDAK BERKENAAN">TIDAK BERKENAAN</option>';
+        } else if (negeri && senaraiDaerah[negeri]) {
+            ruangDaerah.classList.remove("hidden");
+            let htmlOptions = '<option value="">-- PILIH DAERAH --</option>';
+            senaraiDaerah[negeri].forEach(d => {
+                htmlOptions += `<option value="${d}">${d}</option>`;
+            });
+            selectDaerah.innerHTML = htmlOptions;
+        } else {
+            ruangDaerah.classList.remove("hidden");
+            selectDaerah.innerHTML = '<option value="">-- SILA PILIH NEGERI DAHULU --</option>';
+        }
+    }
+
+    function tapisCarianSO() {
+        let input = document.getElementById('cari_id_so').value.toUpperCase();
+        let kads = document.getElementById('ruang_kad_manifest').getElementsByClassName('kad-bekas');
+        for (let i = 0; i < kads.length; i++) {
+            let title = kads[i].getElementsByTagName('h3')[0];
+            if (title) {
+                let idPart = (title.textContent || title.innerText).split('(')[0];
+                if (idPart.toUpperCase().indexOf(input) > -1) kads[i].style.display = ""; else kads[i].style.display = "none";
+            }
+        }
+    }
+
+    function kemaskiniLokaliti() {
+        let selectElem = document.getElementById("pilih_lokaliti_manual");
+        let inputElem = document.getElementById("lokaliti");
+        if (selectElem.value === "LAIN") { inputElem.classList.remove("hidden"); inputElem.value = ""; inputElem.focus(); } 
+        else { inputElem.classList.add("hidden"); inputElem.value = selectElem.value; }
+        janaSenaraiID();
+    }
+
+    function tarikSenaraiLokaliti(forceReload = false) {
+        let datalist = document.getElementById("senarai_lokaliti_pintar");
+        if (forceReload) { localStorage.removeItem("lokalitiMaster_V1"); datalist.innerHTML = ""; }
+        
+        let cacheLokaliti = JSON.parse(localStorage.getItem("lokalitiMaster_V1")) || [];
+        if (cacheLokaliti.length > 0) {
+            datalist.innerHTML = cacheLokaliti.map(lok => `<option value="${lok}">`).join("");
+            if(forceReload) alert("Senarai lokaliti diperbarui dari memori.");
+            return;
+        }
+
+        fetch(WEB_APP_URL + "?action=get_lokaliti")
+        .then(res => res.json())
+        .then(data => {
+            localStorage.setItem("lokalitiMaster_V1", JSON.stringify(data));
+            datalist.innerHTML = data.map(lok => `<option value="${lok}">`).join("");
+            if(forceReload) alert("Berjaya memuat turun lokaliti terkini dari server!");
+        }).catch(err => { if(forceReload) alert("Gagal menyambung ke server. Sila semak internet."); });
+    }
+
+    function paparkanSejarahMini() {
+        let senaraiRekod = JSON.parse(localStorage.getItem("dataSO")) || [];
+        let listUl = document.getElementById("list_sejarah_mini");
+        listUl.innerHTML = "";
+        
+        if(senaraiRekod.length === 0) {
+            listUl.innerHTML = "<li>Belum ada rekod (Sila simpan data).</li>";
+            return;
+        }
+        
+        // Ambil 5 rekod teratas (paling baru)
+        let rekodTerbaru = senaraiRekod.slice().reverse().slice(0, 5);
+        rekodTerbaru.forEach(r => {
+            listUl.innerHTML += `<li><strong>${r.id_bekas}</strong> (${r.tindakan}) - ${r.lokaliti}</li>`;
+        });
+    }
+
+    function resetMemori() {
+        if (confirm("Adakah anda pasti mahu kosongkan memori telefon ini? Semua rekod belum sync akan TERPADAM.")) {
+            localStorage.removeItem("sejarahID_V2"); 
+            localStorage.removeItem("manifestData_V3"); 
+            localStorage.removeItem("manifestLokaliti_V3");
+            localStorage.removeItem("manifestInfo_V3"); 
+            localStorage.removeItem("dataSO");
+            sejarahID = {}; 
+            janaSenaraiID();
+            document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center;'>Memori dikosongkan. Sila tarik senarai semula.</p>";
+            alert("Memori telefon dibersihkan.");
+            paparkanSejarahMini();
+            kiraRekod();
+        }
+    }
+
+    function bukaTab(namaTab) {
+        document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('aktif'));
+        document.getElementById('tab_' + namaTab).classList.add('aktif');
+        document.getElementById('btn-tab-' + namaTab).classList.add('aktif');
+        
+        let ruangStatus = document.getElementById("ruang_status_global");
+        let btnRefreshGPS = document.querySelector(".btn-refresh");
+        
+        if (namaTab === 'dashboard') {
+            if (ruangStatus) ruangStatus.classList.add('hidden'); 
+            if (btnRefreshGPS) btnRefreshGPS.classList.add('hidden'); 
+            if (!grafDahPernahLoad) tarikDashboard();
+        } else {
+            if (ruangStatus) ruangStatus.classList.remove('hidden'); 
+            if (btnRefreshGPS) btnRefreshGPS.classList.remove('hidden'); 
+        }
+
+        if (namaTab === 'manifest') { 
+            let inputSO = document.getElementById("cari_id_so"); 
+            if(inputSO) {inputSO.value = ""; tapisCarianSO();} 
+        }
+    }
+
+    function renderManifest(data, lokaliti) {
+        let ruangKad = document.getElementById("ruang_kad_manifest");
+        if(data.length === 0) { ruangKad.innerHTML = "<p style='text-align:center; color:green;'>✅ Tiada rekod bekas aktif.</p>"; return; }
+        let html = ""; let sejarahSemasa = sejarahID[lokaliti] || [];
+        
+        data.forEach(item => {
+            let isSelesai = sejarahSemasa.includes(item.id_bekas);
+            let kelasSelesai = isSelesai ? "selesai" : "";
+            let r_semasa = item.r_semasa || 1; 
+            let next_r = r_semasa < 7 ? r_semasa + 1 : 7; 
+            let valCatatanLama = item.catatan_lama || "";
+            
+            html += `
+            <div class="kad-bekas ${kelasSelesai}" id="kad-${item.id_bekas}">
+                <h3>📦 ${item.id_bekas} <span class="label-kitaran">(Semasa: R${r_semasa})</span></h3>
+                <p>📍 Lokasi: ${item.jalan_blok.replace(/'/g, "")}</p>
+                <input type="text" id="catatan-${item.id_bekas}" class="input-catatan-kad" value="${valCatatanLama}" placeholder="Catatan / Ubah Spot...">
+                <div class="btn-kumpulan">
+                    <button type="button" class="btn-status btn-baik" onclick="prosesKad('${item.id_bekas}', '${item.jalan_blok}', 'BAIK', ${next_r})">BAIK</button>
+                    <button type="button" class="btn-status btn-musnah" onclick="prosesKad('${item.id_bekas}', '${item.jalan_blok}', 'MUSNAH', ${next_r})">MUSNAH</button>
+                    <button type="button" class="btn-status btn-hilang" onclick="prosesKad('${item.id_bekas}', '${item.jalan_blok}', 'HILANG', ${next_r})">HILANG</button>
+                </div>
+                <div class="selesai-teks">✅ Disimpan: GANTI (R${next_r}) Dalam Telefon</div>
+            </div>`;
+        });
+        ruangKad.innerHTML = html;
+        document.getElementById("cari_id_so").value = "";
+    }
+
+    function tarikSenarai() {
+        let lokaliti = document.getElementById("lokaliti_manifest").value.toUpperCase();
+        if(!lokaliti) { alert("Sila Pilih/Taip Lokaliti dahulu."); return; }
+        
+        document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center;'>Memuat turun data & maklumat induk...</p>";
+        
+        fetch(URL_HANTAR + "?negeri=" + encodeURIComponent(document.getElementById("negeri_manifest").value) + "&lokaliti=" + encodeURIComponent(lokaliti))
+        .then(res => res.json())
+        .then(data => {
+            if (!data.senarai) throw new Error(data.error);
+            localStorage.setItem("manifestData_V3", JSON.stringify(data.senarai)); 
+            localStorage.setItem("manifestInfo_V3", JSON.stringify(data.info));       
+            localStorage.setItem("manifestLokaliti_V3", lokaliti);
+            renderManifest(data.senarai, lokaliti);
+        })
+        .catch(err => { document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center; color:red;'>❌ Ralat memuat turun.</p>"; });
+    }
+
+    function tarikDashboard() {
+        document.getElementById("dash_status").innerText = "Menyedut data...";
+        document.getElementById("dash_status").style.color = "#fd7e14"; 
+        document.getElementById("ruang_dashboard").classList.add("hidden");
+        
+        fetch(WEB_APP_URL + "?action=dashboard")
+        .then(res => res.json())
+        .then(data => {
+            grafDahPernahLoad = true; 
+            document.getElementById("dash_status").innerText = "Data Terkini 📊";
+            document.getElementById("dash_status").style.color = "#007bff";
+            document.getElementById("ruang_dashboard").classList.remove("hidden");
+            
+            let now = new Date();
+            let formatTarikh = now.toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+            let formatMasa = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+            document.getElementById("masa_kemaskini").innerText = "Kemas kini terakhir: " + formatTarikh + ", " + formatMasa;
+
+            document.getElementById("d_rekod").innerText = data.kad.jumlah_rekod || 0;
+            document.getElementById("d_aktiviti").innerText = data.kad.aktiviti || 0;
+            document.getElementById("d_lokaliti").innerText = data.kad.lokaliti_aktif || 0;
+            document.getElementById("d_negeri").innerText = data.kad.negeri_aktif || 0;
+
+            Object.values(myCharts).forEach(chart => { if (chart) chart.destroy(); });
+
+            myCharts.org = new Chart(document.getElementById('grafOrganisasi'), { type: 'doughnut', data: { labels: ['KKM', 'KOMUNITI'], datasets: [{ data: [data.organisasi.KKM || 0, data.organisasi.KOMUNITI || 0], backgroundColor: ['#007bff', '#28a745'] }] } });
+            myCharts.tin = new Chart(document.getElementById('grafTindakan'), { type: 'pie', data: { labels: ['PASANG (Baru)', 'KUTIP', 'GANTI'], datasets: [{ data: [data.tindakan.PASANG || 0, data.tindakan.KUTIP || 0, data.tindakan.GANTI || 0], backgroundColor: ['#6f42c1', '#fd7e14', '#17a2b8'] }] } });
+            myCharts.sta = new Chart(document.getElementById('grafStatus'), { type: 'pie', data: { labels: ['BAIK', 'MUSNAH', 'HILANG'], datasets: [{ data: [data.status.BAIK || 0, data.status.MUSNAH || 0, data.status.HILANG || 0], backgroundColor: ['#28a745', '#dc3545', '#ffc107'] }] } });
+
+            let negeriLabels = Object.keys(data.negeri); 
+            let dataTotalSO = negeriLabels.map(n => data.negeri[n].total_so);
+            let dataPemasangan = negeriLabels.map(n => data.negeri[n].jumlah_pemasangan);
+
+            myCharts.neg = new Chart(document.getElementById('grafNegeri'), {
+                type: 'bar', 
+                data: { labels: negeriLabels, datasets: [{ label: 'Jumlah SO dipasang', data: dataTotalSO, backgroundColor: '#0d6efd' }, { label: 'Jumlah pemasangan', data: dataPemasangan, backgroundColor: '#4caf50' }] },
+                options: { indexAxis: 'y', scales: { x: { beginAtZero: true } }, responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11, weight: 'bold' } } } } }
+            });
+        })
+        .catch(err => { 
+            document.getElementById("dash_status").innerText = "❌ Gagal memuat turun data.";
+            document.getElementById("dash_status").style.color = "#dc3545";
+        });
+    }
+
+    function prosesKad(id_bekas, jalan_blok_asal, status, next_r) {
+        if (!latSemasa || !lngSemasa) { alert("GPS belum sedia."); return; }
+        let lokaliti = document.getElementById("lokaliti_manifest").value.toUpperCase();
+        let tarikh_kutipan = formatTarikh(document.getElementById("tarikh_kutipan").value);
+        let masa = new Date().toLocaleTimeString('en-US', { hour12: false });
+        let catatan_kad = document.getElementById("catatan-" + id_bekas).value.toUpperCase();
+        
+        let savedInfo = JSON.parse(localStorage.getItem("manifestInfo_V3")) || {negeri: "TIADA INFO", daerah: "TIADA INFO", organisasi: "TIADA INFO", nama_ketua: "TIADA INFO"};
+        let senaraiRekod = JSON.parse(localStorage.getItem("dataSO")) || [];
+        
+        // Simpan Data (Tarikh diambil dari input Date Tab 2)
+        senaraiRekod.push({ negeri: savedInfo.negeri, daerah: savedInfo.daerah, lokaliti, organisasi: savedInfo.organisasi, nama_ketua: savedInfo.nama_ketua, jalan_blok: jalan_blok_asal, tarikh: tarikh_kutipan, masa, id_bekas, tindakan: "KUTIP", status, latitud: latSemasa, longitud: lngSemasa, CATATAN: catatan_kad });
+        senaraiRekod.push({ negeri: savedInfo.negeri, daerah: savedInfo.daerah, lokaliti, organisasi: savedInfo.organisasi, nama_ketua: savedInfo.nama_ketua, jalan_blok: jalan_blok_asal, tarikh: tarikh_kutipan, masa, id_bekas, tindakan: "GANTI (R" + next_r + ")", status: "N/A", latitud: latSemasa, longitud: lngSemasa, CATATAN: catatan_kad });
+        
+        if (!sejarahID[lokaliti]) sejarahID[lokaliti] = []; 
+        if (!sejarahID[lokaliti].includes(id_bekas)) sejarahID[lokaliti].push(id_bekas);
+        
+        localStorage.setItem("sejarahID_V2", JSON.stringify(sejarahID)); 
+        localStorage.setItem("dataSO", JSON.stringify(senaraiRekod));
+        kiraRekod();
+        paparkanSejarahMini();
+        
+        let kad = document.getElementById("kad-" + id_bekas); 
+        kad.classList.add("selesai");
+        kad.querySelector(".selesai-teks").innerText = `✅ Disimpan (Tarikh: ${tarikh_kutipan}): Status ${status} -> GANTI (R${next_r})`;
+        if(status === "MUSNAH" || status === "HILANG") alert("⚠️ " + status + ". Sila letak bekas di spot baharu yang selamat.");
+    }
+
+    function urusJenisPremis() {
+        let jenis = document.getElementById("jenis_premis").value;
+        document.getElementById("ruang_strata").classList.toggle("hidden", jenis !== "STRATA");
+        document.getElementById("ruang_landed").classList.toggle("hidden", jenis !== "LANDED");
+    }
+
+    function urusJumlahBekas() {
+        var val = document.getElementById("jumlah_bekas").value;
+        document.getElementById("jumlah_custom").classList.toggle("hidden", val !== "CUSTOM");
+        if(val !== "CUSTOM") document.getElementById("jumlah_custom").value = "";
+        janaSenaraiID();
+    }
+
+    function janaSenaraiID() {
+        var val = document.getElementById("jumlah_bekas").value;
+        var limit = (val === "CUSTOM") ? (parseInt(document.getElementById("jumlah_custom").value) || 0) : (parseInt(val) || 0);
+        let selectID = document.getElementById("id_bekas"); let selectAkhir = document.getElementById("id_bekas_akhir");
+        let htmlOptions = '<option value="">-- PILIH ID --</option>'; 
+        let lokaliti = document.getElementById("lokaliti").value.toUpperCase();
+        let sejarahSemasa = sejarahID[lokaliti] || []; let nextAvailableID = ""; 
+
+        for (var i = 1; i <= limit; i++) {
+            var namaID = "SO-" + i.toString().padStart(3, '0');
+            if (sejarahSemasa.includes(namaID)) htmlOptions += `<option value="${namaID}">${namaID} [SELESAI]</option>`; 
+            else { htmlOptions += `<option value="${namaID}">${namaID}</option>`; if (nextAvailableID === "") nextAvailableID = namaID; }
+        }
+        selectID.innerHTML = htmlOptions; selectAkhir.innerHTML = htmlOptions;
+        if (nextAvailableID !== "") { selectID.value = nextAvailableID; selectAkhir.value = nextAvailableID; }
+    }
+
+    function urusPukal() {
+        let isPukal = document.getElementById("mod_pukal").checked;
+        document.getElementById("label_id_utama").innerText = isPukal ? "ID Bekas (MULA):" : "ID Bekas:";
+        document.getElementById("ruang_pukal_akhir").classList.toggle("hidden", !isPukal);
+    }
+
+    function semakID(elemenInput, idAmaran) {
+        let lokaliti = document.getElementById("lokaliti").value.toUpperCase(); let sejarahSemasa = sejarahID[lokaliti] || [];
+        document.getElementById(idAmaran).style.display = sejarahSemasa.includes(elemenInput.value.toUpperCase()) ? "block" : "none";
+    }
+
+    function dapatkanGPS() {
+        if (navigator.geolocation) {
+            document.getElementById("gps_status").innerText = "Mencari satelit...";
+            navigator.geolocation.getCurrentPosition(
+                function(pos) { 
+                    latSemasa = pos.coords.latitude; lngSemasa = pos.coords.longitude; 
+                    let ketepatan = pos.coords.accuracy; 
+                    if (ketepatan <= 15) { document.getElementById("gps_status").innerHTML = "✅ Tepat (<span style='color:green; font-weight:bold;'>" + ketepatan.toFixed(0) + "m</span>)"; } 
+                    else { document.getElementById("gps_status").innerHTML = "⚠️ Lemah (<span style='color:#fd7e14; font-weight:bold;'>" + ketepatan.toFixed(0) + "m</span>)"; }
+                },
+                function(err) { document.getElementById("gps_status").innerText = "❌ Sila benarkan GPS telefon"; }, 
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        } else { document.getElementById("gps_status").innerText = "❌ Tidak Disokong"; }
+    }
+
+    window.onload = function() { 
+        setTarikhHariIni();
+        dapatkanGPS(); 
+        janaSenaraiID(); 
+        tarikSenaraiLokaliti(); 
+        paparkanSejarahMini();
+        
+        let savedManifest = localStorage.getItem("manifestData_V3"); 
+        let savedLokaliti = localStorage.getItem("manifestLokaliti_V3");
+        
+        if (savedManifest && savedLokaliti) {
+            document.getElementById("lokaliti_manifest").value = savedLokaliti;
+            renderManifest(JSON.parse(savedManifest), savedLokaliti);
+        }
+    };
+
+    function ekstrakID(idStr) {
+        let match = idStr.match(/^([^0-9]*)([0-9]+)$/); if (!match) return null;
+        return { prefix: match[1], num: parseInt(match[2]), padLength: match[2].length };
+    }
+
+    function simpanData() {
+        if (!latSemasa || !lngSemasa) { alert("Sila tunggu GPS didapati."); return; }
+        
+        let tarikh_pemasangan = formatTarikh(document.getElementById("tarikh_pemasangan").value);
+        let negeri = document.getElementById("pilih_negeri").value;
+        let daerah = document.getElementById("pilih_daerah").value;
+        let organisasi = document.getElementById("pilih_organisasi").value;
+        let nama_ketua = document.getElementById("nama_ketua").value.toUpperCase();
+        
+        // Ambil maklumat baharu
+        let status_akt = document.getElementById("status_aktiviti").value;
+        let status_wabak = document.getElementById("status_wabak").value;
+
+        let lokaliti_asal = document.getElementById("lokaliti").value;
+        let tindakan_asal = "PASANG"; // Automatik Pasang di Tab 1
+        let id_mula = document.getElementById("id_bekas").value.toUpperCase();
+        let isPukal = document.getElementById("mod_pukal").checked;
+
+        if (!tarikh_pemasangan || !negeri || !daerah || !organisasi || !nama_ketua || !lokaliti_asal || !id_mula) { 
+            alert("Sila lengkapkan maklumat Tarikh, Induk & Utama."); return; 
+        }
+
+        let lokaliti = lokaliti_asal.toUpperCase(); let senaraiID = [];
+        if (isPukal) {
+            let id_akhir = document.getElementById("id_bekas_akhir").value.toUpperCase(); if(!id_akhir) return alert("Sila masukkan ID Akhir.");
+            let dataMula = ekstrakID(id_mula); let dataAkhir = ekstrakID(id_akhir);
+            if (!dataMula || !dataAkhir || dataMula.prefix !== dataAkhir.prefix || dataMula.num > dataAkhir.num) return alert("Ralat Format Pukal.");
+            for (let i = dataMula.num; i <= dataAkhir.num; i++) senaraiID.push(dataMula.prefix + String(i).padStart(dataMula.padLength, '0'));
+        } else { senaraiID.push(id_mula); }
+
+        if (!sejarahID[lokaliti]) sejarahID[lokaliti] = [];
+        let idTindih = senaraiID.filter(id => sejarahID[lokaliti].includes(id));
+        if (idTindih.length > 0 && !confirm("⚠️ Terdapat ID yang telah direkodkan. Teruskan?")) return;
+
+        let jenis_premis = document.getElementById("jenis_premis").value; let jalan_blok_raw = "";
+        if (jenis_premis === "STRATA") {
+            let b = document.getElementById("strata_blok").value.toUpperCase(); let t = document.getElementById("strata_tingkat").value.toUpperCase();
+            if (b && t) jalan_blok_raw = "BLOK " + b + " TINGKAT " + t; else if (b) jalan_blok_raw = "BLOK " + b; else if (t) jalan_blok_raw = "TINGKAT " + t;
+        } else if (jenis_premis === "LANDED") { let j = document.getElementById("landed_jalan").value.toUpperCase(); if (j) jalan_blok_raw = j; }
+
+        let jalan_blok = jalan_blok_raw ? "'" + jalan_blok_raw : ""; 
+        let kitaran = document.getElementById("kitaran_bekas").value; 
+        let CATATAN = document.getElementById("catatan").value.toUpperCase(); 
+        
+        let masa = new Date().toLocaleTimeString('en-US', { hour12: false });
+        let senaraiRekod = JSON.parse(localStorage.getItem("dataSO")) || []; 
+        let rekodAkhirID = "";
+
+        senaraiID.forEach((id_semasa) => {
+            // Nota: Data status_akt & status_wabak disertakan sekali ke pelayan
+            senaraiRekod.push({ 
+                negeri, daerah, lokaliti, organisasi, nama_ketua, jalan_blok, 
+                tarikh: tarikh_pemasangan, masa, id_bekas: id_semasa, 
+                tindakan: "PASANG (" + kitaran + ")", status: "N/A", 
+                latitud: latSemasa, longitud: lngSemasa, 
+                CATATAN, 
+                status_aktiviti: status_akt, 
+                status_wabak: status_wabak 
+            });
+            if (!sejarahID[lokaliti].includes(id_semasa)) sejarahID[lokaliti].push(id_semasa); 
+            rekodAkhirID = id_semasa; 
+        });
+
+        localStorage.setItem("sejarahID_V2", JSON.stringify(sejarahID)); localStorage.setItem("dataSO", JSON.stringify(senaraiRekod));
+        alert("Berjaya disimpan! (" + senaraiID.length + " bekas diproses)");
+        
+        document.getElementById("id_bekas").value = ""; document.getElementById("id_bekas_akhir").value = ""; document.getElementById("catatan").value = ""; document.getElementById("amaran_id_utama").style.display = "none";
+        janaSenaraiID(); 
+        kiraRekod();
+        paparkanSejarahMini();
+    }
+
+    function kiraRekod() { document.getElementById("rekod_count").innerText = (JSON.parse(localStorage.getItem("dataSO")) || []).length; }
+    kiraRekod();
+
+    const URL_HANTAR = WEB_APP_URL;
+    // Susunan lajur selepas ID rekod (jadikan baris tajuk Sheet: id, ...)
+    const LAJUR = ["negeri","daerah","lokaliti","organisasi","nama_ketua","jalan_blok","tarikh","masa","id_bekas","tindakan","status","latitud","longitud","CATATAN","status_aktiviti","status_wabak"];
+    const baca = () => JSON.parse(localStorage.getItem("dataSO")) || [];
+    let sedangHantar = false;
+
+    async function syncData() {
+        if (sedangHantar) return;
+        if (!URL_HANTAR.startsWith("https://")) return alert("URL_HANTAR belum ditetapkan.");
+        const semua = baca();
+        if (!semua.length) return alert("Tiada data baharu untuk di-sync.");
+        // Beri ID unik dan simpan dahulu, supaya hantaran semula tidak berganda
+        semua.forEach(r => { r.id = r.id || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); });
+        localStorage.setItem("dataSO", JSON.stringify(semua));
+
+        const butang = document.querySelector(".sync");
+        const petik = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        sedangHantar = true;
+        try {
+            for (const negeri of new Set(semua.map(r => r.negeri))) {
+                const ikut = semua.filter(r => r.negeri === negeri);
+                for (let i = 0; i < ikut.length; i += 200) {
+                    const kelompok = ikut.slice(i, i + 200);
+                    butang.innerText = "Menghantar " + negeri + "...";
+                    const csv = kelompok.map(r => [r.id, ...LAJUR.map(k => r[k])].map(petik).join(",")).join("\n");
+                    const res = await fetch(URL_HANTAR, { method: "POST", body: JSON.stringify({ negeri: negeri === "WP KL DAN PUTRAJAYA" ? "WP KL&P" : negeri, batchId: kelompok[0].id + "-" + kelompok.length, csv }) });
+                    const hasil = await res.json();
+                    if (!hasil.ok) throw new Error(hasil.error);
+                    // Buang hanya rekod yang sudah dihantar
+                    const dihantar = new Set(kelompok.map(r => r.id));
+                    localStorage.setItem("dataSO", JSON.stringify(baca().filter(r => !dihantar.has(r.id))));
+                    kiraRekod();
+                }
+            }
+            alert("Data berjaya dihantar.");
+        } catch (e) {
+            alert("Hantaran terhenti: " + e.message + ". Baki rekod masih dalam telefon.");
+        } finally {
+            sedangHantar = false;
+            butang.innerText = "Sync ke Server ☁️";
+            paparkanSejarahMini();
+        }
+    }
+</script>
+
+<script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

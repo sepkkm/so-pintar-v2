@@ -192,6 +192,10 @@
     #panel button.sekunder { background: #fff; color: #77594C; border: 2px solid #77594C; }
     .btn-edit { margin-top: 8px; padding: 8px; background: #fff; color: #77594C; border: 1px solid #77594C; }
 </style>
+<style>
+    .sejarah-list li { margin-bottom: 8px; }
+    .btn-kecil { width: auto; margin: 0 0 0 4px; padding: 4px 12px; background: #fff; color: #77594C; border: 1px solid #77594C; }
+</style>
 </head>
 <body>
 
@@ -445,7 +449,8 @@
         <label for="panel_catatan">Catatan / spot baharu (pilihan)</label>
         <textarea id="panel_catatan" rows="3"></textarea>
         <button type="button" onclick="simpanPanel()">Simpan</button>
-        <button type="button" class="sekunder" onclick="tutupPanel()">Batal</button>
+        <button type="button" id="panel_buang" class="sekunder hidden" style="color:#b0453a;border-color:#b0453a" onclick="buangDariPanel()"></button>
+        <button type="button" id="panel_tutup" class="sekunder" onclick="tutupPanel()">Batal</button>
     </div>
 </div>
 
@@ -463,7 +468,7 @@
 
 <div class="bar-bawah">
     <div class="tindakan">
-        <button type="button" id="btn_simpan" onclick="simpanData()">💾 Simpan</button>
+        <button type="button" id="btn_simpan" onclick="simpanDenganGPS()">💾 Simpan</button>
         <button type="button" class="sync" onclick="syncData()">Sync ☁️</button>
     </div>
     <nav>
@@ -500,7 +505,8 @@
     };
 
     function setTarikhHariIni() {
-        let today = new Date().toISOString().split('T')[0];
+        const kini = new Date();
+        let today = new Date(kini - kini.getTimezoneOffset() * 60000).toISOString().split('T')[0];
         document.getElementById("tarikh_pemasangan").value = today;
         document.getElementById("tarikh_kutipan").value = today;
     }
@@ -573,10 +579,17 @@
             return;
         }
         
-        // Ambil 5 rekod teratas (paling baru)
-        let rekodTerbaru = senaraiRekod.slice().reverse().slice(0, 5);
-        rekodTerbaru.forEach(r => {
-            listUl.innerHTML += `<li><strong>${r.id_bekas}</strong> (${r.tindakan}) - ${r.lokaliti}</li>`;
+        // 5 kumpulan terbaharu
+        const kumpulan = new Map();
+        senaraiRekod.forEach((r, i) => {
+            const k = r.kumpulan && r.tindakan.startsWith("PASANG") ? r.kumpulan : "r" + i;
+            if (!kumpulan.has(k)) kumpulan.set(k, []);
+            kumpulan.get(k).push(r);
+        });
+        [...kumpulan].reverse().slice(0, 5).forEach(([k, r]) => {
+            const id = r.length > 1 ? r[0].id_bekas + "–" + r[r.length - 1].id_bekas : r[0].id_bekas;
+            const edit = k.startsWith("P") ? ` <button type="button" class="btn-kecil" onclick="bukaEditPasang('${k}')">✏️ Edit</button>` : "";
+            listUl.innerHTML += `<li><strong>${selamatHtml(id)}</strong> (${selamatHtml(r[0].tindakan)}) - ${selamatHtml(r[0].lokaliti)}${edit}</li>`;
         });
     }
 
@@ -685,8 +698,12 @@
         }
     }
 
-    function prosesKad(i, status) {
-        if (!latSemasa || !lngSemasa) { alert("GPS belum sedia."); return; }
+    async function prosesKad(i, status) {
+        if (sedangSimpan) return;
+        sedangSimpan = true;
+        let sedia;
+        try { sedia = await sediaLokasi(); } finally { sedangSimpan = false; }
+        if (!sedia) return;
         const item = senaraiKutip[i], id_bekas = item.id_bekas, lokaliti = lokalitiKutip;
         const next_r = Math.min((item.r_semasa || 1) + 1, 7);
         const tarikh = formatTarikh(document.getElementById("tarikh_kutipan").value);
@@ -706,10 +723,7 @@
         kiraRekod(); paparkanSejarahMini();
         renderKekalCatatan();
         batalTerakhir = { kumpulan, kunci: kunciKutip(item) };
-        document.getElementById("teks_batal").innerText = id_bekas + ": " + status + (status === "BAIK" ? "" : ". Letak bekas baharu di spot selamat.");
-        document.getElementById("toast_batal").classList.remove("hidden");
-        clearTimeout(masaBatal);
-        masaBatal = setTimeout(() => document.getElementById("toast_batal").classList.add("hidden"), 8000);
+        tunjukNotis(id_bekas + ": " + status);
     }
 
     // Lukis semula tanpa menghilangkan catatan yang sedang ditaip pada kad lain
@@ -745,9 +759,21 @@
         document.querySelectorAll("#panel_pilihan button").forEach(b => b.classList.toggle("aktif", b.innerText === status));
     }
 
-    function tutupPanel() { document.getElementById("panel").classList.add("hidden"); panel = null; }
+    function tutupPanel() {
+        document.getElementById("panel").classList.add("hidden"); panel = null;
+        document.getElementById("panel_buang").classList.add("hidden");
+        document.getElementById("panel_tutup").innerText = "Batal";
+    }
 
     function simpanPanel() {
+        if (panel.pasang) {
+            const semua = bacaSimpan("dataSO", []), sasaran = semua.filter(r => r.kumpulan === panel.kumpulan);
+            if (sedangHantar || !sasaran.length) { tutupPanel(); alert("Rekod sedang atau sudah dihantar, tidak boleh diubah."); return; }
+            const teks = document.getElementById("panel_catatan").value.toUpperCase();
+            sasaran.forEach(r => r.CATATAN = teks);
+            localStorage.setItem("dataSO", JSON.stringify(semua));
+            tutupPanel(); return;
+        }
         const { i, status, edit } = panel;
         const catatan = document.getElementById("panel_catatan").value.toUpperCase();
         if (!edit) {
@@ -765,8 +791,49 @@
         tutupPanel(); renderKekalCatatan(); paparkanSejarahMini();
     }
 
+    function tunjukNotis(teks) {
+        document.getElementById("teks_batal").innerText = teks;
+        document.getElementById("toast_batal").classList.remove("hidden");
+        clearTimeout(masaBatal);
+        masaBatal = setTimeout(() => document.getElementById("toast_batal").classList.add("hidden"), 8000);
+    }
+
+    // 4. Batal dan Edit untuk pemasangan yang belum dihantar
+    function buangPasang(kumpulan) {
+        document.getElementById("toast_batal").classList.add("hidden");
+        const rekod = bacaSimpan("dataSO", []), buang = rekod.filter(r => r.kumpulan === kumpulan);
+        if (sedangHantar || !buang.length) { alert("Rekod sedang atau sudah dihantar, tidak boleh dibatalkan."); return; }
+        localStorage.setItem("dataSO", JSON.stringify(rekod.filter(r => r.kumpulan !== kumpulan)));
+        buang.filter(r => r.baru).forEach(r => { sejarahID[r.lokaliti] = (sejarahID[r.lokaliti] || []).filter(x => x !== r.id_bekas); });
+        localStorage.setItem("sejarahID_V2", JSON.stringify(sejarahID));
+        janaSenaraiID(); kiraRekod(); paparkanSejarahMini();
+    }
+
+    function bukaEditPasang(kumpulan) {
+        const r = bacaSimpan("dataSO", []).filter(x => x.kumpulan === kumpulan);
+        if (!r.length) return;
+        panel = { pasang: true, kumpulan, bil: r.length };
+        document.getElementById("panel_tajuk").innerText = "Edit pemasangan";
+        const nota = document.getElementById("panel_nota");
+        nota.innerText = r.length > 1 ? r[0].id_bekas + " hingga " + r[r.length - 1].id_bekas + " · " + r.length + " bekas" : r[0].id_bekas;
+        nota.classList.remove("hidden");
+        document.getElementById("panel_pilihan").classList.add("hidden");
+        document.getElementById("panel_catatan").value = r[0].CATATAN;
+        document.getElementById("panel_buang").innerText = "Batalkan " + r.length + " rekod";
+        document.getElementById("panel_buang").classList.remove("hidden");
+        document.getElementById("panel_tutup").innerText = "Tutup";
+        document.getElementById("panel").classList.remove("hidden");
+    }
+
+    function buangDariPanel() {
+        const { kumpulan, bil } = panel;
+        if (!confirm("Batalkan " + bil + " rekod pemasangan ini?")) return;
+        tutupPanel(); buangPasang(kumpulan);
+    }
+
     function batalKutip() {
         if (!batalTerakhir) return;
+        if (batalTerakhir.pasang) { buangPasang(batalTerakhir.kumpulan); batalTerakhir = null; return; }
         const rekod = bacaSimpan("dataSO", []);
         const baki = rekod.filter(r => r.kumpulan !== batalTerakhir.kumpulan);
         document.getElementById("toast_batal").classList.add("hidden");
@@ -890,20 +957,40 @@
         document.getElementById(idAmaran).style.display = sejarahSemasa.includes(elemenInput.value.toUpperCase()) ? "block" : "none";
     }
 
+    let masaGPS = 0;
     function dapatkanGPS() {
-        if (navigator.geolocation) {
-            document.getElementById("gps_status").innerText = "Mencari satelit...";
+        const st = document.getElementById("gps_status");
+        return new Promise(siap => {
+            if (!navigator.geolocation) { st.innerText = "❌ Tidak disokong"; return siap(false); }
+            st.innerText = "Membaca...";
             navigator.geolocation.getCurrentPosition(
-                function(pos) { 
-                    latSemasa = pos.coords.latitude; lngSemasa = pos.coords.longitude; 
-                    let ketepatan = pos.coords.accuracy; 
-                    if (ketepatan <= 15) { document.getElementById("gps_status").innerHTML = "✅ Tepat (<span style='color:green; font-weight:bold;'>" + ketepatan.toFixed(0) + "m</span>)"; } 
-                    else { document.getElementById("gps_status").innerHTML = "⚠️ Lemah (<span style='color:#b35c1e; font-weight:bold;'>" + ketepatan.toFixed(0) + "m</span>)"; }
+                pos => {
+                    latSemasa = pos.coords.latitude; lngSemasa = pos.coords.longitude; masaGPS = Date.now();
+                    st.innerText = "±" + pos.coords.accuracy.toFixed(0) + "m";
+                    siap(true);
                 },
-                function(err) { document.getElementById("gps_status").innerText = "❌ Sila benarkan GPS telefon"; }, 
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                () => { st.innerText = latSemasa ? "Lokasi terakhir" : "❌ Sila benarkan GPS"; siap(false); },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
             );
-        } else { document.getElementById("gps_status").innerText = "❌ Tidak Disokong"; }
+        });
+    }
+
+    // Lemah tetap dibenarkan. Tanya hanya jika lokasi gagal dibaca dan sudah lama.
+    async function sediaLokasi() {
+        const berjaya = await dapatkanGPS();
+        if (!latSemasa || !lngSemasa) { alert("Lokasi belum diperoleh. Pastikan GPS dihidupkan."); return false; }
+        if (berjaya || Date.now() - masaGPS < 60000) return true;
+        return confirm("GPS gagal dikemas kini. Simpan dengan lokasi " + Math.round((Date.now() - masaGPS) / 60000) + " minit lalu?");
+    }
+
+    let sedangSimpan = false;
+    async function simpanDenganGPS() {
+        if (sedangSimpan) return;
+        sedangSimpan = true;
+        const butang = document.getElementById("btn_simpan");
+        butang.innerText = "Membaca GPS...";
+        try { if (await sediaLokasi()) simpanData(); }
+        finally { sedangSimpan = false; butang.innerText = "💾 Simpan"; }
     }
 
     window.onload = function() { 
@@ -974,10 +1061,12 @@
         let masa = new Date().toLocaleTimeString('en-US', { hour12: false });
         let senaraiRekod = JSON.parse(localStorage.getItem("dataSO")) || []; 
         let rekodAkhirID = "";
+        const kumpulan = "P" + Date.now();
 
         senaraiID.forEach((id_semasa) => {
             // Nota: Data status_akt & status_wabak disertakan sekali ke pelayan
             senaraiRekod.push({ 
+                kumpulan, baru: !sejarahID[lokaliti].includes(id_semasa),
                 negeri, daerah, lokaliti, organisasi, nama_ketua, jalan_blok, 
                 tarikh: tarikh_pemasangan, masa, id_bekas: id_semasa, 
                 tindakan: "PASANG (" + kitaran + ")", status: "N/A", 
@@ -991,7 +1080,8 @@
         });
 
         localStorage.setItem("sejarahID_V2", JSON.stringify(sejarahID)); localStorage.setItem("dataSO", JSON.stringify(senaraiRekod));
-        alert("Berjaya disimpan! (" + senaraiID.length + " bekas diproses)");
+        batalTerakhir = { kumpulan, pasang: true };
+        tunjukNotis("✓ " + (senaraiID.length > 1 ? senaraiID.length + " bekas" : senaraiID[0]) + " disimpan");
         
         document.getElementById("id_bekas").value = ""; document.getElementById("id_bekas_akhir").value = ""; document.getElementById("catatan").value = ""; document.getElementById("amaran_id_utama").style.display = "none";
         janaSenaraiID(); 

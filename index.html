@@ -206,6 +206,19 @@
     #lipat_rekod summary { cursor: pointer; font-size: 13px; }
     body[data-tab="dashboard"] .tindakan, body[data-tab="dashboard"] .status-box { display: none; }
 </style>
+<style>
+    button { -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .08s; }
+    button:active:not(:disabled) { transform: scale(.95); filter: brightness(.82); box-shadow: inset 0 3px 6px rgba(0,0,0,.35); }
+    button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #3b2b23; outline-offset: 2px; }
+    button:disabled { cursor: default; }
+    button:disabled:not(.proses) { opacity: 1; background: #e3dcd7; color: #6f645e; border-color: #b9aea7; }
+    button.sync:disabled:not(.proses) { border-style: dashed; }
+    button.proses { white-space: nowrap; }
+    button.proses::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: pusing .8s linear infinite; }
+    .btn-status.proses { font-size: 12px !important; }
+    @keyframes pusing { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { button.proses::before { animation: none; } button { transition: none; } }
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-pasang" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-kutip" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-kpi" viewBox="0 0 24 24"><path d="M4 20V10M12 20V4M20 20v-7"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol><symbol id="i-muat" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-segar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-mesej" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-padam" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-kalendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-kilat" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></symbol><symbol id="i-amaran" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol></svg>
@@ -716,7 +729,9 @@
         if (sedangSimpan) return;
         sedangSimpan = true;
         let sedia;
-        try { sedia = await sediaLokasi(); } finally { sedangSimpan = false; }
+        const b = document.querySelectorAll("#ruang_kad_manifest .kad-bekas")[i].querySelector(".btn-" + status.toLowerCase());
+        const pulih = proses(b, "GPS...");
+        try { sedia = await sediaLokasi(); } finally { sedangSimpan = false; pulih(); }
         if (!sedia) return;
         const item = senaraiKutip[i], id_bekas = item.id_bekas, lokaliti = lokalitiKutip;
         const next_r = Math.min((item.r_semasa || 1) + 1, 7);
@@ -806,6 +821,7 @@
     }
 
     function tunjukNotis(teks) {
+        if (navigator.vibrate) navigator.vibrate(60);
         document.getElementById("teks_batal").innerText = teks;
         document.getElementById("toast_batal").classList.remove("hidden");
         clearTimeout(masaBatal);
@@ -863,6 +879,7 @@
     function tarikSenarai() {
         let lokaliti = document.getElementById("lokaliti_manifest").value.toUpperCase();
         if(!lokaliti) { alert("Sila Pilih/Taip Lokaliti dahulu."); return; }
+        const pulih = proses(document.querySelector("#sesi_kutip .btn-tarik"), "Menarik senarai...");
         
         document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center;'>Memuat turun data & maklumat induk...</p>";
         
@@ -876,12 +893,14 @@
             localStorage.setItem("manifestNegeri", document.getElementById("negeri_manifest").value);
             renderManifest(data.senarai, lokaliti);
         })
-        .catch(err => { document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center; color:red;'>Ralat memuat turun.</p>"; });
+        .catch(err => { document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center; color:red;'>Ralat memuat turun.</p>"; })
+        .finally(pulih);
     }
 
     function tarikDashboard() {
         const st = document.getElementById("dash_status");
-        st.innerText = "Menyedut data...";
+        st.innerText = "Memuat turun...";
+        const pulih = proses(document.querySelector('button[onclick="tarikDashboard()"]'), "Memuat...");
         fetch(WEB_APP_URL + "?action=dashboard")
         .then(res => res.json())
         .then(data => {
@@ -895,7 +914,8 @@
         .catch(() => {
             st.innerText = "Gagal memuat turun. Data lama dipaparkan jika ada.";
             paparDashboard();
-        });
+        })
+        .finally(pulih);
     }
 
     // Penapisan dibuat dalam telefon, jadi tukar negeri tidak perlu internet
@@ -1001,10 +1021,9 @@
     async function simpanDenganGPS() {
         if (sedangSimpan) return;
         sedangSimpan = true;
-        const butang = document.getElementById("btn_simpan");
-        butang.innerText = "Membaca GPS...";
+        const pulih = proses(document.getElementById("btn_simpan"), "Membaca GPS...");
         try { if (await sediaLokasi()) simpanData(); }
-        finally { sedangSimpan = false; butang.innerHTML = '<svg class="ik"><use href="#i-ok"/></svg>Simpan'; }
+        finally { sedangSimpan = false; pulih(); }
     }
 
     window.onload = function() { 
@@ -1103,7 +1122,21 @@
         paparkanSejarahMini();
     }
 
-    function kiraRekod() { document.getElementById("rekod_count").innerText = (JSON.parse(localStorage.getItem("dataSO")) || []).length; }
+    function kiraRekod() {
+        const n = (JSON.parse(localStorage.getItem("dataSO")) || []).length;
+        document.getElementById("rekod_count").innerText = n;
+        const b = document.querySelector("button.sync");
+        if (b.classList.contains("proses")) return; // jangan ganti teks semasa menghantar
+        b.disabled = !n;
+        b.innerHTML = n ? '<svg class="ik"><use href="#i-sync"/></svg>Sync (' + n + ')' : "Tiada rekod";
+    }
+
+    // Kunci butang dan papar pusingan; pulangkan fungsi untuk memulihkannya
+    function proses(b, teks) {
+        const asal = b.innerHTML;
+        b.disabled = true; b.classList.add("proses"); b.innerText = teks;
+        return () => { b.disabled = false; b.classList.remove("proses"); b.innerHTML = asal; };
+    }
     kiraRekod();
 
     const URL_HANTAR = WEB_APP_URL;
@@ -1124,12 +1157,13 @@
         const butang = document.querySelector(".sync");
         const petik = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
         sedangHantar = true;
+        proses(butang, "Hantar...");
         try {
             for (const negeri of new Set(semua.map(r => r.negeri))) {
                 const ikut = semua.filter(r => r.negeri === negeri);
                 for (let i = 0; i < ikut.length; i += 200) {
                     const kelompok = ikut.slice(i, i + 200);
-                    butang.innerText = "Menghantar " + negeri + "...";
+                    butang.innerText = "Hantar...";
                     const csv = kelompok.map(r => [r.id, ...LAJUR.map(k => r[k])].map(petik).join(",")).join("\n");
                     const res = await fetch(URL_HANTAR, { method: "POST", body: JSON.stringify({ negeri: negeri === "WP KL DAN PUTRAJAYA" ? "WP KL&P" : negeri, batchId: kelompok[0].id + "-" + kelompok.length, csv }) });
                     const hasil = await res.json();
@@ -1146,7 +1180,8 @@
             alert("Hantaran terhenti: " + e.message + ". Baki rekod masih dalam telefon.");
         } finally {
             sedangHantar = false;
-            butang.innerHTML = '<svg class="ik"><use href="#i-sync"/></svg>Sync';
+            butang.classList.remove("proses");
+            kiraRekod();
             paparkanSejarahMini();
             if (senaraiKutip.length) renderKekalCatatan();
         }

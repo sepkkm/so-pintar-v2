@@ -196,20 +196,31 @@
     .sejarah-list li { margin-bottom: 8px; }
     .btn-kecil { width: auto; margin: 0 0 0 4px; padding: 4px 12px; background: #fff; color: #77594C; border: 1px solid #77594C; }
 </style>
+<style>
+    .ik { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; margin-right: 6px; }
+    button[onclick="tarikDashboard()"] { white-space: nowrap; flex: none; }
+    #menu .ik { width: 26px; height: 26px; margin: 0; }
+    #menu div .ik { width: 18px; height: 18px; margin-right: 6px; }
+    header .status .ik { margin: 0 0 0 4px; width: 15px; height: 15px; }
+    button[aria-label^="Muat"] .ik { margin: 0; }
+    #lipat_rekod summary { cursor: pointer; font-size: 13px; }
+    body[data-tab="dashboard"] .tindakan, body[data-tab="dashboard"] .status-box { display: none; }
+</style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-pasang" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol><symbol id="i-kutip" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol><symbol id="i-kpi" viewBox="0 0 24 24"><path d="M4 20V10M12 20V4M20 20v-7"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></symbol><symbol id="i-muat" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol><symbol id="i-segar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2 6M20 4v7h-7"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-mesej" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-padam" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-kalendar" viewBox="0 0 24 24"><path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/></symbol><symbol id="i-kilat" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></symbol><symbol id="i-amaran" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17v.5"/></symbol></svg>
 
 <div class="container">
     <header>
         <div class="baris">
             <h2>Pemantauan Sticky Ovitrap</h2>
-            <details id="menu"><summary aria-label="Menu">☰</summary><div>
-                <button type="button" onclick="window.open('https://forms.gle/zFEDbhqfwUkkF5nZ9', '_blank')">💬 Maklum balas</button>
-                <button type="button" class="btn-reset" onclick="resetMemori()">🧹 Kosongkan memori</button>
+            <details id="menu"><summary aria-label="Menu"><svg class="ik"><use href="#i-menu"/></svg></summary><div>
+                <button type="button" onclick="window.open('https://forms.gle/zFEDbhqfwUkkF5nZ9', '_blank')"><svg class="ik"><use href="#i-mesej"/></svg>Maklum balas</button>
+                <button type="button" class="btn-reset" onclick="resetMemori()"><svg class="ik"><use href="#i-padam"/></svg>Kosongkan memori</button>
             </div></details>
         </div>
         <div class="baris status">
-            <button type="button" onclick="dapatkanGPS()">GPS: <span id="gps_status">Menunggu...</span> 🔄</button>
+            <button type="button" onclick="dapatkanGPS()">GPS: <span id="gps_status">Menunggu...</span> <svg class="ik"><use href="#i-segar"/></svg></button>
             <span>Belum sync: <b id="rekod_count">0</b></span>
         </div>
     </header>
@@ -219,7 +230,7 @@
         <details id="sesi" class="kotak" open>
             <summary>Maklumat Sesi <small id="ringkas_sesi"></small></summary>
             <!-- INPUT TARIKH PEMASANGAN (BACKDATE) -->
-            <label style="margin-top:0; color:#77594C;">📅 Tarikh Pemasangan:</label>
+            <label style="margin-top:0; color:#77594C;"><svg class="ik"><use href="#i-kalendar"/></svg>Tarikh Pemasangan:</label>
             <input type="date" id="tarikh_pemasangan" required>
         
             <label>Negeri:</label>
@@ -330,14 +341,14 @@
         <textarea id="catatan" rows="2" placeholder="CONTOH: TEPI PAGAR..."></textarea>
             <div class="mod-pukal-box">
             <label style="margin-top:0; cursor:pointer; font-size: 0.9em;">
-                <input type="checkbox" id="mod_pukal" onchange="urusPukal()"> ⚡ Mod Pukal (Jika Catatan & Titik GPS Sama)
+                <input type="checkbox" id="mod_pukal" onchange="urusPukal()"> <svg class="ik"><use href="#i-kilat"/></svg>Mod Pukal (Jika Catatan & Titik GPS Sama)
             </label>
         </div>
             <label id="label_id_utama">ID Bekas:</label>
         <div class="stepper"><button type="button" onclick="ubahID(-1)" aria-label="ID sebelum">−</button><select id="id_bekas" onchange="semakID(this, 'amaran_id_utama')" required>
             <option value="">-- PILIH ID --</option>
         </select><button type="button" onclick="ubahID(1)" aria-label="ID seterusnya">+</button></div>
-        <span id="amaran_id_utama" class="teks-amaran">⚠️ ID ini telah diisi di lokaliti ini! (Boleh diteruskan jika pembetulan)</span>
+        <span id="amaran_id_utama" class="teks-amaran"><svg class="ik"><use href="#i-amaran"/></svg>ID ini telah diisi di lokaliti ini! (Boleh diteruskan jika pembetulan)</span>
 
         <div id="ruang_pukal_akhir" class="hidden">
             <label style="color:#77594C;">ID Bekas (AKHIR):</label>
@@ -353,7 +364,7 @@
     <div id="tab_manifest" class="tab-content">
         <details id="sesi_kutip" class="kotak" open>
             <summary>Sesi Kutipan <small id="ringkas_kutip"></small></summary>
-            <label>📅 Tarikh Kutipan:</label>
+            <label><svg class="ik"><use href="#i-kalendar"/></svg>Tarikh Kutipan:</label>
             <input type="date" id="tarikh_kutipan" required>
             <label>Negeri:</label>
             <select id="negeri_manifest">
@@ -378,15 +389,15 @@
             <label>Lokaliti:</label>
             <div style="display:flex; gap:8px;">
                 <input type="text" id="lokaliti_manifest" list="senarai_lokaliti_pintar" placeholder="Taip lokaliti..." autocomplete="off" style="flex:1;">
-                <button type="button" onclick="tarikSenaraiLokaliti(true)" style="width:56px; margin-top:5px;" aria-label="Muat semula senarai lokaliti">🔄</button>
+                <button type="button" onclick="tarikSenaraiLokaliti(true)" style="width:56px; margin-top:5px;" aria-label="Muat semula senarai lokaliti"><svg class="ik"><use href="#i-segar"/></svg></button>
             </div>
             <datalist id="senarai_lokaliti_pintar"></datalist>
-            <button type="button" class="btn-tarik" onclick="tarikSenarai()">⬇️ Tarik Senarai</button>
+            <button type="button" class="btn-tarik" onclick="tarikSenarai()"><svg class="ik"><use href="#i-muat"/></svg>Tarik Senarai</button>
         </details>
 
         <div id="alat_kutip" class="hidden">
             <div class="baris">
-                <input type="text" id="cari_id_so" inputmode="numeric" placeholder="🔍 Cari ID (cth. 005)" oninput="tapisCarianSO()">
+                <input type="text" id="cari_id_so" inputmode="numeric" placeholder="Cari ID (cth. 005)" oninput="tapisCarianSO()">
                 <b id="kemajuan"></b>
             </div>
             <div class="tapis">
@@ -406,7 +417,7 @@
         <select id="tapis_negeri" aria-label="Tapis mengikut negeri" onchange="paparDashboard()" style="margin-bottom:12px;"><option value="">SEMUA NEGERI</option><option value="JOHOR">JOHOR</option><option value="KEDAH">KEDAH</option><option value="KELANTAN">KELANTAN</option><option value="MELAKA">MELAKA</option><option value="NEGERI SEMBILAN">NEGERI SEMBILAN</option><option value="PAHANG">PAHANG</option><option value="PERAK">PERAK</option><option value="PERLIS">PERLIS</option><option value="PULAU PINANG">PULAU PINANG</option><option value="SABAH">SABAH</option><option value="SARAWAK">SARAWAK</option><option value="SELANGOR">SELANGOR</option><option value="TERENGGANU">TERENGGANU</option><option value="WP KL&P">WP KL&P</option><option value="WP LABUAN">WP LABUAN</option><option value="MKAK">MKAK</option></select>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
             <p id="dash_status" style="font-size:0.85em; color:#77594C; font-weight:bold; margin:0;">Sedia Memuat Turun...</p>
-            <button type="button" onclick="tarikDashboard()" style="width:auto; padding:5px 10px; margin:0; background:#77594C; font-size:0.8em; color:white; border-radius:4px; border:none;">🔄 Segarkan</button>
+            <button type="button" onclick="tarikDashboard()" style="width:auto; padding:5px 10px; margin:0; background:#77594C; font-size:0.8em; color:white; border-radius:4px; border:none;"><svg class="ik"><use href="#i-segar"/></svg>Segarkan</button>
         </div>
 
         <div id="ruang_dashboard" class="hidden">
@@ -427,10 +438,11 @@
     <div id="ruang_status_global">
         
         <div class="status-box" style="background:#FCF0DC; border-color:#DAB995;">
-            <strong>📜 5 Rekod Terakhir Disimpan:</strong>
+            <details id="lipat_rekod"><summary><b>Rekod terkini (<span id="bil_rekod_mini">0</span>)</b> · tekan untuk edit</summary>
             <ul id="list_sejarah_mini" class="sejarah-list">
                 <li>Belum ada rekod.</li>
             </ul>
+            </details>
         </div>
 
         </div>
@@ -468,13 +480,13 @@
 
 <div class="bar-bawah">
     <div class="tindakan">
-        <button type="button" id="btn_simpan" onclick="simpanDenganGPS()">💾 Simpan</button>
-        <button type="button" class="sync" onclick="syncData()">Sync ☁️</button>
+        <button type="button" id="btn_simpan" onclick="simpanDenganGPS()"><svg class="ik"><use href="#i-ok"/></svg>Simpan</button>
+        <button type="button" class="sync" onclick="syncData()"><svg class="ik"><use href="#i-sync"/></svg>Sync</button>
     </div>
     <nav>
-        <button type="button" class="tab-btn aktif" id="btn-tab-manual" onclick="bukaTab('manual')">📝 Pasang</button>
-        <button type="button" class="tab-btn" id="btn-tab-manifest" onclick="bukaTab('manifest')">📦 Kutip</button>
-        <button type="button" class="tab-btn" id="btn-tab-dashboard" onclick="bukaTab('dashboard')">📊 KPI</button>
+        <button type="button" class="tab-btn aktif" id="btn-tab-manual" onclick="bukaTab('manual')"><svg class="ik"><use href="#i-pasang"/></svg>Pasang</button>
+        <button type="button" class="tab-btn" id="btn-tab-manifest" onclick="bukaTab('manifest')"><svg class="ik"><use href="#i-kutip"/></svg>Kutip</button>
+        <button type="button" class="tab-btn" id="btn-tab-dashboard" onclick="bukaTab('dashboard')"><svg class="ik"><use href="#i-kpi"/></svg>KPI</button>
     </nav>
 </div>
 
@@ -570,6 +582,7 @@
     }
 
     function paparkanSejarahMini() {
+        document.getElementById("bil_rekod_mini").innerText = 0;
         let senaraiRekod = JSON.parse(localStorage.getItem("dataSO")) || [];
         let listUl = document.getElementById("list_sejarah_mini");
         listUl.innerHTML = "";
@@ -579,16 +592,17 @@
             return;
         }
         
-        // 5 kumpulan terbaharu
+        // 5 kumpulan terbaharu (bilangan dikemas kini di bawah)
         const kumpulan = new Map();
         senaraiRekod.forEach((r, i) => {
             const k = r.kumpulan && r.tindakan.startsWith("PASANG") ? r.kumpulan : "r" + i;
             if (!kumpulan.has(k)) kumpulan.set(k, []);
             kumpulan.get(k).push(r);
         });
+        document.getElementById("bil_rekod_mini").innerText = Math.min(kumpulan.size, 5);
         [...kumpulan].reverse().slice(0, 5).forEach(([k, r]) => {
             const id = r.length > 1 ? r[0].id_bekas + "–" + r[r.length - 1].id_bekas : r[0].id_bekas;
-            const edit = k.startsWith("P") ? ` <button type="button" class="btn-kecil" onclick="bukaEditPasang('${k}')">✏️ Edit</button>` : "";
+            const edit = k.startsWith("P") ? ` <button type="button" class="btn-kecil" onclick="bukaEditPasang('${k}')"><svg class="ik"><use href="#i-pasang"/></svg>Edit</button>` : "";
             listUl.innerHTML += `<li><strong>${selamatHtml(id)}</strong> (${selamatHtml(r[0].tindakan)}) - ${selamatHtml(r[0].lokaliti)}${edit}</li>`;
         });
     }
@@ -665,8 +679,8 @@
                     ${["BAIK", "MUSNAH", "HILANG"].map(st => `<button type="button" class="btn-status btn-${st.toLowerCase()}" onclick="${st === "BAIK" ? "prosesKad" : "bukaPanel"}(${i}, '${st}')">${st}</button>`).join("")}
                 </div>
                 <details class="catatan-kad"><summary>+ Catatan / ubah spot</summary><input type="text" id="catatan-${i}" class="input-catatan-kad"></details>
-                <div class="selesai-teks">✅ ${selamatHtml(siap ? siap.teks : "")}</div>
-                ${siap && belumHantar(siap.kumpulan) ? `<button type="button" class="btn-edit" onclick="bukaPanel(${i})">✏️ Edit</button>` : ""}
+                <div class="selesai-teks"><svg class="ik"><use href="#i-ok"/></svg>${selamatHtml(siap ? siap.teks : "")}</div>
+                ${siap && belumHantar(siap.kumpulan) ? `<button type="button" class="btn-edit" onclick="bukaPanel(${i})"><svg class="ik"><use href="#i-pasang"/></svg>Edit</button>` : ""}
             </div>`;
         }).join("") + "<p id='tiada_padan' class='hidden' style='text-align:center'></p>";
         tapisCarianSO();
@@ -862,7 +876,7 @@
             localStorage.setItem("manifestNegeri", document.getElementById("negeri_manifest").value);
             renderManifest(data.senarai, lokaliti);
         })
-        .catch(err => { document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center; color:red;'>❌ Ralat memuat turun.</p>"; });
+        .catch(err => { document.getElementById("ruang_kad_manifest").innerHTML = "<p style='text-align:center; color:red;'>Ralat memuat turun.</p>"; });
     }
 
     function tarikDashboard() {
@@ -879,7 +893,7 @@
             paparDashboard();
         })
         .catch(() => {
-            st.innerText = "❌ Gagal memuat turun. Data lama dipaparkan jika ada.";
+            st.innerText = "Gagal memuat turun. Data lama dipaparkan jika ada.";
             paparDashboard();
         });
     }
@@ -961,7 +975,7 @@
     function dapatkanGPS() {
         const st = document.getElementById("gps_status");
         return new Promise(siap => {
-            if (!navigator.geolocation) { st.innerText = "❌ Tidak disokong"; return siap(false); }
+            if (!navigator.geolocation) { st.innerText = "Tidak disokong"; return siap(false); }
             st.innerText = "Membaca...";
             navigator.geolocation.getCurrentPosition(
                 pos => {
@@ -969,7 +983,7 @@
                     st.innerText = "±" + pos.coords.accuracy.toFixed(0) + "m";
                     siap(true);
                 },
-                () => { st.innerText = latSemasa ? "Lokasi terakhir" : "❌ Sila benarkan GPS"; siap(false); },
+                () => { st.innerText = latSemasa ? "Lokasi terakhir" : "Sila benarkan GPS"; siap(false); },
                 { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
             );
         });
@@ -990,7 +1004,7 @@
         const butang = document.getElementById("btn_simpan");
         butang.innerText = "Membaca GPS...";
         try { if (await sediaLokasi()) simpanData(); }
-        finally { sedangSimpan = false; butang.innerText = "💾 Simpan"; }
+        finally { sedangSimpan = false; butang.innerHTML = '<svg class="ik"><use href="#i-ok"/></svg>Simpan'; }
     }
 
     window.onload = function() { 
@@ -1046,7 +1060,7 @@
 
         if (!sejarahID[lokaliti]) sejarahID[lokaliti] = [];
         let idTindih = senaraiID.filter(id => sejarahID[lokaliti].includes(id));
-        if (idTindih.length > 0 && !confirm("⚠️ Terdapat ID yang telah direkodkan. Teruskan?")) return;
+        if (idTindih.length > 0 && !confirm("Terdapat ID yang telah direkodkan. Teruskan?")) return;
 
         let jenis_premis = document.getElementById("jenis_premis").value; let jalan_blok_raw = "";
         if (jenis_premis === "STRATA") {
@@ -1132,7 +1146,7 @@
             alert("Hantaran terhenti: " + e.message + ". Baki rekod masih dalam telefon.");
         } finally {
             sedangHantar = false;
-            butang.innerText = "Sync ☁️";
+            butang.innerHTML = '<svg class="ik"><use href="#i-sync"/></svg>Sync';
             paparkanSejarahMini();
             if (senaraiKutip.length) renderKekalCatatan();
         }

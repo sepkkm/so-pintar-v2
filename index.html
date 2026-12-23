@@ -1216,6 +1216,14 @@
         localStorage.setItem("sejarahID_V2", JSON.stringify(sejarahID)); localStorage.setItem("dataSO", JSON.stringify(senaraiRekod));
         batalTerakhir = { kumpulan, pasang: true };
         tunjukNotis("✓ " + (senaraiID.length > 1 ? senaraiID.length + " bekas" : senaraiID[0]) + " disimpan");
+        // Selepas Simpan berjaya, lipat Maklumat Sesi dan bawa Rekod Bekas ke atas
+        const sesi = document.getElementById("sesi");
+        if (sesi.open) {
+            sesi.open = false;
+            const rekodBekas = document.querySelector("#tab_manual .kotak:not(#sesi)");
+            rekodBekas.style.scrollMarginTop = "calc(var(--atas, 90px) + 8px)";
+            rekodBekas.scrollIntoView();
+        }
         
         document.getElementById("id_bekas").value = ""; document.getElementById("id_bekas_akhir").value = ""; document.getElementById("catatan").value = ""; document.getElementById("amaran_id_utama").style.display = "none";
         janaSenaraiID(); 

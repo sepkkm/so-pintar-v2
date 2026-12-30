@@ -252,6 +252,20 @@
     #jadual_indeks { border-collapse: collapse; font-size: 13px; width: 100%; }
     #jadual_indeks th, #jadual_indeks td { padding: 8px 6px; border-bottom: 1px solid #DAB995; text-align: right; white-space: nowrap; }
     #jadual_indeks th:first-child { position: sticky; left: 0; background: #fff; text-align: left; }
+
+    .jenama { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .jenama .logo { width: 34px; height: 34px; flex: none; }
+    .jenama h2 { margin: 0; }
+    header .jenama h2 { text-align: left; }
+    @media (max-width: 430px) { header .jenama h2 { font-size: 17px !important; white-space: nowrap; } }
+    @media (max-width: 380px) { header .jenama h2 { font-size: 15.5px !important; white-space: nowrap; letter-spacing: -0.2px; } .jenama { gap: 7px; } .jenama .logo { width: 30px; height: 30px; } }
+    #sesi[open] #ringkas_sesi { display: none; }
+    .kumpul { border-top: 1.5px solid #DAB995; margin-top: 22px; padding-top: 12px; }
+    .kumpul.mula { border-top: 0; margin-top: 10px; padding-top: 0; }
+    .kumpul h4 { margin: 0 0 8px; color: #77594C; font-size: 13px; letter-spacing: 1px; }
+    .kumpul h4 + label, .kumpul h4 + div label { margin-top: 0 !important; }
+    .blok-bekas { background: #FCF0DC; border: 1px solid #DAB995; border-radius: 14px; padding: 12px; margin-top: 22px; }
+    .blok-bekas .mod-pukal-box { margin: 0 0 10px; background: #fff; }
 </style>
 </head>
 <body>
@@ -260,7 +274,7 @@
 <div class="container">
     <header>
         <div class="baris">
-            <h2>Pemantauan Sticky Ovitrap</h2>
+            <div class="jenama"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#77594C"/><path d="M12 22h24l-3 19q-.4 2-2.4 2H17.4q-2 0-2.4-2z" fill="#3b2b23"/><rect x="10" y="19" width="28" height="5" rx="2" fill="#DAB995"/><path d="M17 28h14l-1.3 9H18.3z" fill="#FCF0DC"/><g fill="#77594C"><circle cx="21" cy="31" r="1.2"/><circle cx="27" cy="34" r="1.2"/></g><g stroke="#FCF0DC" stroke-width="1.4" stroke-linecap="round" fill="none"><path d="M21 11l-5-3M27 11l5-3M21 13l-5 2M27 13l5 2M24 8V4"/></g><ellipse cx="24" cy="12" rx="3" ry="5" fill="#FCF0DC"/></svg><h2>Pemantauan Sticky Ovitrap</h2></div>
             <details id="menu"><summary aria-label="Menu"><svg class="ik"><use href="#i-menu"/></svg></summary><div>
                 <button type="button" onclick="window.open('https://forms.gle/zFEDbhqfwUkkF5nZ9', '_blank')"><svg class="ik"><use href="#i-mesej"/></svg>Maklum balas</button>
                 <button type="button" id="suis_modul" onclick="tukarModul()"></button>
@@ -277,10 +291,8 @@
     <div id="tab_manual" class="tab-content aktif">
         <details id="sesi" class="kotak" open>
             <summary>Maklumat Sesi <small id="ringkas_sesi"></small></summary>
-            <!-- INPUT TARIKH PEMASANGAN (BACKDATE) -->
-            <label style="margin-top:0; color:#77594C;"><svg class="ik"><use href="#i-kalendar"/></svg>Tarikh Pemasangan:</label>
-            <input type="date" id="tarikh_pemasangan" required>
-        
+            <div class="kumpul mula">
+            <h4>LOKASI</h4>
             <label>Negeri:</label>
             <select id="pilih_negeri" onchange="urusNegeri()" required>
                 <option value="">-- PILIH NEGERI --</option>
@@ -308,7 +320,11 @@
                     <option value="">-- SILA PILIH NEGERI DAHULU --</option>
                 </select>
             </div>
-
+            <label>Lokaliti:</label>
+            <input type="text" id="lokaliti" list="senarai_lokaliti_pintar" placeholder="TAIP NAMA LOKALITI..." autocomplete="off" oninput="janaSenaraiID()">
+            </div>
+            <div class="kumpul">
+            <h4>PASUKAN</h4>
             <label>Organisasi:</label>
             <select id="pilih_organisasi" required>
                 <option value="">-- PILIH ORGANISASI --</option>
@@ -318,28 +334,12 @@
 
             <label>Nama Ketua:</label>
             <input type="text" id="nama_ketua" placeholder="MASUKKAN NAMA KETUA..." required>
-            <!-- STATUS AKTIVITI & WABAK -->
-        <div style="display:flex; gap:10px;">
-            <div style="flex:1;">
-                <label>Status Aktiviti:</label>
-                <select id="status_aktiviti">
-                    <option value="">-- TIADA --</option>
-                    <option value="EI">EI</option>
-                    <option value="ERA">ERA</option>
-                </select>
             </div>
-            <div style="flex:1;">
-                <label>Status Wabak:</label>
-                <select id="status_wabak">
-                    <option value="">-- TIADA --</option>
-                    <option value="WT">WT</option>
-                    <option value="WTK">WTK</option>
-                    <option value="HS">HS</option>
-                </select>
-            </div>
-        </div>
-            <label>Lokaliti:</label>
-            <input type="text" id="lokaliti" list="senarai_lokaliti_pintar" placeholder="TAIP NAMA LOKALITI..." autocomplete="off" oninput="janaSenaraiID()">
+            <div class="kumpul">
+            <h4>AKTIVITI</h4>
+            <!-- INPUT TARIKH PEMASANGAN (BACKDATE) -->
+            <label style="margin-top:0; color:#77594C;"><svg class="ik"><use href="#i-kalendar"/></svg>Tarikh Pemasangan:</label>
+            <input type="date" id="tarikh_pemasangan" required>
             <label>Jumlah Bekas:</label>
         <select id="jumlah_bekas" onchange="urusJumlahBekas()">
             <option value="">-- PILIH JUMLAH --</option>
@@ -362,6 +362,27 @@
                 <option value="R7">R7</option>
             </select>
         </div>
+            <!-- STATUS AKTIVITI & WABAK -->
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1;">
+                <label>Status Aktiviti:</label>
+                <select id="status_aktiviti">
+                    <option value="">-- TIADA --</option>
+                    <option value="EI">EI</option>
+                    <option value="ERA">ERA</option>
+                </select>
+            </div>
+            <div style="flex:1;">
+                <label>Status Wabak:</label>
+                <select id="status_wabak">
+                    <option value="">-- TIADA --</option>
+                    <option value="WT">WT</option>
+                    <option value="WTK">WTK</option>
+                    <option value="HS">HS</option>
+                </select>
+            </div>
+        </div>
+            </div>
         </details>
         <div class="kotak">
             <div class="tajuk-kotak">Rekod Bekas</div>
@@ -387,6 +408,7 @@
         <!-- RUANG CATATAN (DIPINDAHKAN KE BAWAH JALAN) -->
         <label>Catatan / Kedudukan SO:</label>
         <textarea id="catatan" rows="2" placeholder="CONTOH: TEPI PAGAR..."></textarea>
+            <div class="blok-bekas">
             <div class="mod-pukal-box">
             <label style="margin-top:0; cursor:pointer; font-size: 0.9em;">
                 <input type="checkbox" id="mod_pukal" onchange="urusPukal()"> <svg class="ik"><use href="#i-kilat"/></svg>Mod Pukal (Jika Catatan & Titik GPS Sama)
@@ -403,6 +425,7 @@
             <select id="id_bekas_akhir">
                 <option value="">-- PILIH ID --</option>
             </select>
+        </div>
         </div>
         </div>
     </div> <!-- END TAB 1 -->
